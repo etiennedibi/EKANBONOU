@@ -19,6 +19,9 @@ const schema = z.object({
 
   APP_INDICATIF_TEL: z.string().default('+225'),
   APP_TIMEZONE: z.string().default('Africa/Abidjan'),
+
+  /** Origines autorisées par CORS, séparées par des virgules. */
+  CORS_ORIGINS: z.string().optional(),
 });
 
 export type Config = z.infer<typeof schema> & { databaseUrl: string };

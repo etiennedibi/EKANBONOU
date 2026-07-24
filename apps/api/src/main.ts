@@ -23,9 +23,20 @@ async function demarrer(): Promise<void> {
     }),
   );
 
+  // Origines autorisées, séparées par des virgules. En développement, les ports
+  // usuels sont acceptés par défaut : un port occupé par un autre projet ne doit
+  // pas bloquer le démarrage.
+  const originesParDefaut = ['http://localhost:3000', 'http://localhost:3200'];
+  const origines = (config.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: process.env.NEXT_PUBLIC_APP_URL?.split(',') ?? ['http://localhost:3000'],
+    origin: origines.length > 0 ? origines : originesParDefaut,
     credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.useGlobalFilters(new FiltreExceptions());
