@@ -1,14 +1,13 @@
 /**
  * Client d'accès à l'API Ekanbonou.
  *
- * Stockage des jetons — LIMITE CONNUE : le jeton de rafraîchissement est en
- * localStorage, donc exposé à une injection de script. La cible est un cookie
- * httpOnly posé par un BFF Next.js (Route Handler). À traiter avant toute mise
- * en production avec des données réelles accessibles depuis Internet.
+ * Aucun jeton n'existe côté navigateur : les appels passent par le mandataire
+ * `/api/*` en même origine, qui détient les jetons dans des cookies httpOnly
+ * (cf. src/app/api/[...chemin]/route.ts). Une injection de script ne peut donc
+ * ni lire ni exfiltrer de session.
  */
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/v1';
-const CLE_REFRESH = 'ekanbonou.refresh';
+const BASE = '/api';
 
 export type Role =
   | 'admin_systeme'
@@ -38,34 +37,11 @@ export class ErreurApi extends Error {
   }
 }
 
-/** Jeton d'accès gardé en mémoire seulement : il disparaît à la fermeture. */
-let jetonAcces: string | null = null;
-
-export const session = {
-  definir(acces: string, refresh: string) {
-    jetonAcces = acces;
-    if (typeof window !== 'undefined') localStorage.setItem(CLE_REFRESH, refresh);
-  },
-  effacer() {
-    jetonAcces = null;
-    if (typeof window !== 'undefined') localStorage.removeItem(CLE_REFRESH);
-  },
-  refresh(): string | null {
-    return typeof window === 'undefined' ? null : localStorage.getItem(CLE_REFRESH);
-  },
-  aUnJeton(): boolean {
-    return jetonAcces !== null;
-  },
-};
-
-async function brut<T>(chemin: string, init: RequestInit = {}): Promise<T> {
+export async function api<T>(chemin: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE}${chemin}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(jetonAcces ? { Authorization: `Bearer ${jetonAcces}` } : {}),
-      ...init.headers,
-    },
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...init.headers },
   });
 
   const corps = await res.json().catch(() => ({}));
@@ -82,66 +58,28 @@ async function brut<T>(chemin: string, init: RequestInit = {}): Promise<T> {
   return corps as T;
 }
 
-/** Appel authentifié, avec une tentative de renouvellement sur session expirée. */
-export async function api<T>(chemin: string, init: RequestInit = {}): Promise<T> {
-  try {
-    return await brut<T>(chemin, init);
-  } catch (e) {
-    const expire =
-      e instanceof ErreurApi && (e.code === 'JETON_EXPIRE' || e.code === 'NON_AUTHENTIFIE');
-    const refresh = session.refresh();
-    if (!expire || !refresh) throw e;
+// --- Session -----------------------------------------------------------------
 
-    const r = await brut<{ accessToken: string; refreshToken: string }>('/auth/rafraichir', {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken: refresh }),
-    });
-    session.definir(r.accessToken, r.refreshToken);
-    return brut<T>(chemin, init);
-  }
-}
-
-// --- Points d'entrée ---------------------------------------------------------
-
-export async function connexion(telephone: string, motDePasse: string) {
-  const r = await brut<{
-    accessToken: string;
-    refreshToken: string;
-    utilisateur: Utilisateur;
-  }>('/auth/connexion', {
+export async function connexion(telephone: string, motDePasse: string): Promise<Utilisateur> {
+  const r = await api<{ utilisateur: Utilisateur }>('/auth/connexion', {
     method: 'POST',
     body: JSON.stringify({ telephone, motDePasse }),
   });
-  session.definir(r.accessToken, r.refreshToken);
   return r.utilisateur;
 }
 
-/** Restaure une session depuis le jeton de rafraîchissement persisté. */
+/** Vérifie si une session valide subsiste dans les cookies. */
 export async function restaurerSession(): Promise<Utilisateur | null> {
-  const refresh = session.refresh();
-  if (!refresh) return null;
   try {
-    const r = await brut<{ accessToken: string; refreshToken: string; utilisateur: Utilisateur }>(
-      '/auth/rafraichir',
-      { method: 'POST', body: JSON.stringify({ refreshToken: refresh }) },
-    );
-    session.definir(r.accessToken, r.refreshToken);
+    const r = await api<{ utilisateur: Utilisateur }>('/auth/moi');
     return r.utilisateur;
   } catch {
-    session.effacer();
     return null;
   }
 }
 
 export async function deconnexion(): Promise<void> {
-  const refresh = session.refresh();
-  if (refresh) {
-    await brut('/auth/deconnexion', {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken: refresh }),
-    }).catch(() => undefined);
-  }
-  session.effacer();
+  await api('/auth/deconnexion', { method: 'POST' }).catch(() => undefined);
 }
 
 export const changerMotDePasse = (ancienMotDePasse: string, nouveauMotDePasse: string) =>
