@@ -24,6 +24,11 @@ const NAV: { href: string; libelle: string; roles: Role[] }[] = [
     roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'],
   },
   {
+    href: '/assemblees',
+    libelle: 'Assemblées',
+    roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'],
+  },
+  {
     href: '/anomalies',
     libelle: 'Anomalies',
     roles: ['admin_systeme', 'secretariat_general', 'pdg', 'commissaire_aux_comptes'],
