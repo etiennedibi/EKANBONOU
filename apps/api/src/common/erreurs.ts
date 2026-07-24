@@ -62,6 +62,22 @@ export const CODES_ERREUR = {
   VOIX_INSUFFISANTES: 'Le nombre de voix dépasse celui détenu par l’actionnaire.',
   DEJA_VOTE: 'Cet actionnaire a déjà voté sur cette résolution.',
 
+  // Dividendes
+  DISTRIBUTION_INTROUVABLE: 'Campagne de distribution introuvable.',
+  DIVIDENDE_INTROUVABLE: 'Ligne de dividende introuvable.',
+  DISTRIBUTION_FIGEE: 'Cette campagne ne peut plus être recalculée.',
+  DISTRIBUTION_NON_CALCULEE: 'La répartition n’a pas encore été calculée.',
+  DISTRIBUTION_NON_VALIDEE: 'La distribution n’est pas validée.',
+  MONTANT_SUPERIEUR_DISTRIBUABLE: 'Le montant dépasse le bénéfice distribuable.',
+  MONTANT_TROP_FAIBLE: 'Le montant ne permet pas d’attribuer au moins un franc par action.',
+  AUCUN_BENEFICIAIRE: 'Aucun actionnaire ne détenait d’actions à la date d’arrêté.',
+  RESOLUTION_REQUISE:
+    'Une distribution doit s’adosser à une résolution d’assemblée générale adoptée.',
+  RESOLUTION_NON_ADOPTEE: 'La résolution rattachée n’a pas été adoptée.',
+  DISTRIBUTION_FICTIVE:
+    'Distribution interdite : les capitaux propres tomberaient sous le seuil légal.',
+  DISTRIBUTION_EXERCICE_EXISTE: 'Une campagne existe déjà pour cet exercice.',
+
   // Documents
   AUCUNE_ACTION_DETENUE:
     'Cette personne ne détient aucune action : aucun document de détention ne peut être délivré.',
@@ -130,6 +146,16 @@ export function traduireErreurPostgres(e: unknown): ErreurMetier | null {
   }
   if (msg.includes('convocations_assemblee_id_actionnaire_id_key')) {
     return new ErreurMetier('CONVOCATION_DEJA_EMISE', 409);
+  }
+
+  // Dividendes
+  if (msg.includes('Bouclage rompu')) return new ErreurMetier('ERREUR_INTERNE', 500, msg);
+  if (msg.includes('Distribution interdite')) {
+    return new ErreurMetier('DISTRIBUTION_FICTIVE', 422, msg);
+  }
+  if (msg.includes('Campagne validée')) return new ErreurMetier('DISTRIBUTION_FIGEE', 409, msg);
+  if (msg.includes('distributions_exercice_key')) {
+    return new ErreurMetier('DISTRIBUTION_EXERCICE_EXISTE', 409);
   }
 
   return null;
