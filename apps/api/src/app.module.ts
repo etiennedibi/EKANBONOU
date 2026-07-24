@@ -13,6 +13,11 @@ import { DocumentsController } from './modules/documents/documents.controller';
 import { DocumentsService } from './modules/documents/documents.service';
 import { PiecesService } from './modules/documents/pieces.service';
 import { StockageService } from './modules/documents/stockage.service';
+import {
+  AssembleesController,
+  ResolutionsController,
+} from './modules/assemblees/assemblees.controller';
+import { AssembleesService } from './modules/assemblees/assemblees.service';
 import { SanteController } from './modules/sante/sante.controller';
 import { JwtGuard, RolesGuard } from './common/auth';
 
@@ -25,6 +30,8 @@ import { JwtGuard, RolesGuard } from './common/auth';
     TableauBordController,
     OperationsController,
     DocumentsController,
+    AssembleesController,
+    ResolutionsController,
   ],
   providers: [
     ActionnairesService,
@@ -33,6 +40,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     DocumentsService,
     PiecesService,
     StockageService,
+    AssembleesService,
     // Authentification puis autorisation : appliquées à TOUTES les routes.
     // Une route s'ouvre explicitement avec @Public(), jamais par omission.
     { provide: APP_GUARD, useClass: JwtGuard },

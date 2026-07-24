@@ -41,6 +41,27 @@ export const CODES_ERREUR = {
     'Vous avez saisi cette opération : sa validation revient à une autre personne.',
   CONTREPARTIE_REQUISE: 'Une cession ou un transfert exige un cédant.',
 
+  // Assemblées générales
+  ASSEMBLEE_INTROUVABLE: 'Assemblée introuvable.',
+  ASSEMBLEE_DEJA_CONVOQUEE: 'Cette assemblée a déjà été convoquée.',
+  ASSEMBLEE_NON_CONVOQUEE: 'Cette assemblée n’a pas encore été convoquée.',
+  ASSEMBLEE_NON_OUVERTE: 'La séance n’est pas ouverte.',
+  ASSEMBLEE_CLOSE: 'Cette assemblée est close.',
+  DELAI_CONVOCATION_INSUFFISANT:
+    'Le délai de convocation prévu par les statuts n’est pas respecté.',
+  CORPS_ELECTORAL_VIDE: 'Aucun actionnaire ne détenait d’actions à la date d’arrêté du registre.',
+  HORS_CORPS_ELECTORAL:
+    'Cet actionnaire ne figure pas au corps électoral arrêté pour cette assemblée.',
+  RESOLUTION_INTROUVABLE: 'Résolution introuvable.',
+  RESOLUTIONS_EN_COURS: 'Des scrutins ne sont pas clos.',
+  SCRUTIN_DEJA_CLOS: 'Ce scrutin est déjà clos.',
+  CONVOCATION_INTROUVABLE: 'Convocation introuvable.',
+  CONVOCATION_DEJA_EMISE: 'Une convocation a déjà été émise pour cet actionnaire.',
+  ACTIONNAIRE_ABSENT:
+    'Cet actionnaire n’est ni présent, ni représenté, ni votant par correspondance : il ne peut pas voter.',
+  VOIX_INSUFFISANTES: 'Le nombre de voix dépasse celui détenu par l’actionnaire.',
+  DEJA_VOTE: 'Cet actionnaire a déjà voté sur cette résolution.',
+
   // Documents
   AUCUNE_ACTION_DETENUE:
     'Cette personne ne détient aucune action : aucun document de détention ne peut être délivré.',
@@ -72,13 +93,44 @@ export class ErreurMetier extends Error {
   }
 }
 
-/** Traduit une erreur Postgres levée par un trigger en erreur métier. */
+/**
+ * Traduit une erreur levée par la base en erreur métier.
+ *
+ * Les règles de fond sont portées par des triggers et des contraintes : sans
+ * cette traduction, un refus légitime remonterait en « erreur interne » et
+ * l'utilisateur ne saurait pas ce qu'on lui reproche.
+ */
 export function traduireErreurPostgres(e: unknown): ErreurMetier | null {
   const msg = e instanceof Error ? e.message : String(e);
 
+  // Registre des titres
   if (msg.includes('append-only')) return new ErreurMetier('REGISTRE_IMMUABLE', 409);
   if (msg.includes('ne détient que')) return new ErreurMetier('SOLDE_INSUFFISANT', 409, msg);
   if (msg.includes('Invariant violé')) return new ErreurMetier('CAPITAL_DEPASSE', 409, msg);
+
+  // Assemblées générales
+  if (msg.includes('Scrutin clos')) return new ErreurMetier('SCRUTIN_DEJA_CLOS', 409, msg);
+  if (msg.includes("n'est pas ouverte")) return new ErreurMetier('ASSEMBLEE_NON_OUVERTE', 409, msg);
+  if (msg.includes('ne figure pas au corps électoral')) {
+    return new ErreurMetier('HORS_CORPS_ELECTORAL', 422, msg);
+  }
+  if (msg.includes('ni présent, ni représenté')) {
+    return new ErreurMetier('ACTIONNAIRE_ABSENT', 422, msg);
+  }
+  if (msg.includes('supérieures aux voix détenues')) {
+    return new ErreurMetier('VOIX_INSUFFISANTES', 422, msg);
+  }
+  if (msg.includes('statut « ') && msg.includes('définitif')) {
+    return new ErreurMetier('OPERATION_DEJA_TRANCHEE', 409, msg);
+  }
+
+  // Contraintes d'unicité les plus fréquentes
+  if (msg.includes('votes_resolution_id_actionnaire_id_key')) {
+    return new ErreurMetier('DEJA_VOTE', 409);
+  }
+  if (msg.includes('convocations_assemblee_id_actionnaire_id_key')) {
+    return new ErreurMetier('CONVOCATION_DEJA_EMISE', 409);
+  }
 
   return null;
 }
