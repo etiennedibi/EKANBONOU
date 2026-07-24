@@ -18,6 +18,7 @@ const ROLES = [
   'direction_financiere',
   'secretariat_general',
   'commissaire_aux_comptes',
+  'actionnaire',
 ];
 
 function arg(nom) {
@@ -63,6 +64,28 @@ const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized:
 await client.connect();
 
 try {
+  // Un compte actionnaire doit être rattaché à une fiche du registre.
+  let actionnaireId = null;
+  if (role === 'actionnaire') {
+    const numero = arg('actionnaire');
+    if (!numero) {
+      console.error(
+        'Le rôle « actionnaire » exige --actionnaire <numéro>, par exemple --actionnaire ACT-2026-00096',
+      );
+      process.exit(1);
+    }
+    const { rows } = await client.query(
+      'select id, numero, nom, prenoms from actionnaires where numero = $1',
+      [numero],
+    );
+    if (!rows[0]) {
+      console.error(`Aucun actionnaire au numéro ${numero}.`);
+      process.exit(1);
+    }
+    actionnaireId = rows[0].id;
+    console.log(`Rattaché à ${rows[0].numero} — ${rows[0].nom} ${rows[0].prenoms ?? ''}`.trim());
+  }
+
   const hash = await argon2.hash(motDePasse, {
     type: argon2.argon2id,
     memoryCost: 19456,
@@ -71,12 +94,13 @@ try {
   });
 
   const { rows } = await client.query(
-    `insert into utilisateurs (telephone, nom_complet, role, mot_de_passe_hash,
+    `insert into utilisateurs (telephone, nom_complet, role, actionnaire_id, mot_de_passe_hash,
                                mot_de_passe_maj_at, doit_changer_mdp, telephone_verifie)
-     values ($1, $2, $3, $4, now(), true, false)
+     values ($1, $2, $3, $4, $5, now(), true, false)
      on conflict (telephone) do update
         set nom_complet = excluded.nom_complet,
             role = excluded.role,
+            actionnaire_id = excluded.actionnaire_id,
             mot_de_passe_hash = excluded.mot_de_passe_hash,
             mot_de_passe_maj_at = now(),
             doit_changer_mdp = true,
@@ -84,7 +108,7 @@ try {
             tentatives_echouees = 0,
             verrouille_jusqu_a = null
      returning id, telephone, nom_complet, role`,
-    [numero.number, nom, role, hash],
+    [numero.number, nom, role, actionnaireId, hash],
   );
 
   const u = rows[0];
