@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  qualite:
+    name: Typage et compilation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typage API
+        run: npm run typecheck --workspace=@ekanbonou/api
+
+      - name: Typage Web
+        run: npm run typecheck --workspace=@ekanbonou/web
+
+      - name: Compilation API
+        run: npm run build --workspace=@ekanbonou/api
+
+      - name: Compilation Web
+        run: npm run build --workspace=@ekanbonou/web
+        env:
+          API_URL: http://localhost:3001/v1
+
+  invariants:
+    name: Invariants du registre
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      # Ces tests vérifient que la BASE refuse les violations : cession
+      # supérieure au solde, écriture sur le registre, dépassement du capital,
+      # rupture de la chaîne d'audit. Un contrôle applicatif se contourne, une
+      # contrainte non — c'est pourquoi ils s'exécutent sur un vrai Postgres.
+      - name: Tests d'invariants
+        run: npm run test --workspace=@ekanbonou/api
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@localhost:55433/postgres
+
+  migrations:
+    name: Idempotence des migrations
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55434:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      # Une migration doit pouvoir être rejouée sans erreur. Le runner seul ne
+      # le prouve pas : il saute ce qui est déjà appliqué. On force donc un
+      # second passage hors runner, fichier par fichier.
+      - name: Premier passage
+        run: node scripts/migrate.mjs
+        env:
+          DATABASE_URL: postgresql://postgres:test@localhost:55434/postgres
+
+      - name: Rejeu forcé de chaque migration
+        run: |
+          for f in infra/supabase/migrations/*.sql; do
+            case "$f" in
+              *import_registre_initial*)
+                echo "· $f ignoré — insertions de mouvements non idempotentes par nature"
+                continue
+                ;;
+            esac
+            echo "→ rejeu de $f"
+            PGPASSWORD=test psql -h localhost -p 55434 -U postgres -d postgres \
+              -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+        env:
+          PGPASSWORD: test
+
+  securite:
+    name: Secrets et vulnérabilités
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      # Filet de sécurité : aucun fichier d'environnement réel, aucune clé
+      # Supabase et aucune chaîne de connexion ne doit entrer dans le dépôt.
+      - name: Aucun secret commité
+        run: |
+          echo "— fichiers .env —"
+          if git ls-files | grep -E '^\.env$|\.env\.local$|\.env\.production$'; then
+            echo "ÉCHEC : un fichier d'environnement est suivi par git."
+            exit 1
+          fi
+
+          echo "— clés de service —"
+          if git grep -nE 'eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}' -- . ':(exclude)*.md'; then
+            echo "ÉCHEC : un jeton JWT figure dans le dépôt."
+            exit 1
+          fi
+
+          # .env.example est exclu : il documente la chaîne du Postgres jetable
+          # de test (postgres:test@localhost), qui n'est pas un secret. Un vrai
+          # jeton qui y serait déposé resterait attrapé par le contrôle ci-dessus.
+          echo "— chaînes de connexion —"
+          if git grep -nE 'postgresql://[^:]+:[^@$][^@]*@' -- . ':(exclude)*.md' ':(exclude).github/**' ':(exclude).env.example'; then
+            echo "ÉCHEC : une chaîne de connexion avec mot de passe figure dans le dépôt."
+            exit 1
+          fi
+
+          echo "Aucun secret détecté."
+
+      - name: Audit des dépendances de production
+        run: npm audit --omit=dev --audit-level=critical

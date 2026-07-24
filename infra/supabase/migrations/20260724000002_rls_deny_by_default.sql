@@ -13,9 +13,13 @@
 -- accède aux données. C'est l'état voulu tant que le front n'est pas écrit.
 -- =============================================================================
 
+-- Les rôles anon et authenticated n'existent que sur Supabase. Tous les retraits
+-- de privilèges sont conditionnels pour que la migration reste rejouable sur un
+-- Postgres nu (tests, intégration continue).
 do $$
 declare
   t text;
+  roles_supabase boolean := exists (select 1 from pg_roles where rolname = 'anon');
 begin
   foreach t in array array[
     'societe',
@@ -38,25 +42,28 @@ begin
     execute format('alter table public.%I force row level security', t);
 
     -- Retrait de tout privilège aux rôles clients.
-    execute format('revoke all on public.%I from anon, authenticated', t);
+    if roles_supabase then
+      execute format('revoke all on public.%I from anon, authenticated', t);
+    end if;
   end loop;
+
+  if roles_supabase then
+    -- Les vues héritent des droits des tables sous-jacentes ; le retrait est
+    -- explicite pour éviter toute exposition via PostgREST.
+    execute 'revoke all on public.v_repartition_capital from anon, authenticated';
+    execute 'revoke all on public.v_controle_invariants from anon, authenticated';
+
+    -- Le schéma app porte les fonctions de sécurité : jamais exposé à PostgREST.
+    execute 'revoke all on schema app from anon, authenticated';
+    execute 'revoke all on all functions in schema app from anon, authenticated';
+
+    -- Les séquences portent la numérotation légale des actionnaires et des
+    -- mouvements : elles ne doivent pas être manipulables depuis le client.
+    execute 'revoke all on sequence public.seq_numero_actionnaire from anon, authenticated';
+    execute 'revoke all on sequence public.seq_numero_mouvement from anon, authenticated';
+  end if;
 end;
 $$;
-
--- Les vues héritent des droits des tables sous-jacentes, mais on retire
--- explicitement l'accès pour éviter toute exposition via PostgREST.
-revoke all on public.v_repartition_capital  from anon, authenticated;
-revoke all on public.v_controle_invariants  from anon, authenticated;
-
--- Le schéma app contient les fonctions de sécurité : il ne doit pas être
--- exposé à PostgREST.
-revoke all on schema app from anon, authenticated;
-revoke all on all functions in schema app from anon, authenticated;
-
--- Les séquences ne doivent pas être manipulables depuis le client
--- (elles portent la numérotation légale des actionnaires et des mouvements).
-revoke all on sequence public.seq_numero_actionnaire from anon, authenticated;
-revoke all on sequence public.seq_numero_mouvement   from anon, authenticated;
 
 comment on schema app is
   'Fonctions applicatives et helpers de sécurité Ekanbonou. Non exposé à PostgREST.';

@@ -67,7 +67,16 @@ create index if not exists idx_refresh_actifs   on refresh_tokens (utilisateur_i
 
 alter table refresh_tokens enable row level security;
 alter table refresh_tokens force row level security;
-revoke all on refresh_tokens from anon, authenticated;
+
+-- Les rôles anon et authenticated n'existent que sur Supabase. Le retrait est
+-- conditionnel pour que la migration tourne aussi sur un Postgres nu (tests, CI).
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'revoke all on refresh_tokens from anon, authenticated';
+  end if;
+end;
+$$;
 
 -- -----------------------------------------------------------------------------
 -- Codes OTP (vérification du numéro, réinitialisation)
@@ -94,4 +103,11 @@ create index if not exists idx_otp_actifs    on otp_codes (telephone) where cons
 
 alter table otp_codes enable row level security;
 alter table otp_codes force row level security;
-revoke all on otp_codes from anon, authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'revoke all on otp_codes from anon, authenticated';
+  end if;
+end;
+$$;
