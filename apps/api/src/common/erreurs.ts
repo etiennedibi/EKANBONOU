@@ -30,6 +30,13 @@ export const CODES_ERREUR = {
   REGISTRE_IMMUABLE: 'Le registre des titres ne peut être modifié. Utilisez une contre-passation.',
   QUANTITE_INVALIDE: 'La quantité d’actions doit être un entier strictement positif.',
 
+  // Opérations sur titres
+  OPERATION_INTROUVABLE: 'Opération introuvable.',
+  OPERATION_DEJA_TRANCHEE: 'Cette opération a déjà été validée ou rejetée.',
+  VALIDATION_PAR_SOUMETTEUR:
+    'Vous avez saisi cette opération : sa validation revient à une autre personne.',
+  CONTREPARTIE_REQUISE: 'Une cession ou un transfert exige un cédant.',
+
   // Technique
   DONNEES_INVALIDES: 'Les données transmises sont invalides.',
   ERREUR_INTERNE: 'Une erreur interne est survenue. L’incident a été enregistré.',
