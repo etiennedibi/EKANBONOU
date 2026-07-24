@@ -49,3 +49,4 @@ desktop.ini
 # --- Logs ---
 *.log
 npm-debug.log*
+apps/web/.env.local

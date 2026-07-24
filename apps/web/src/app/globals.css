@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+/* Palette Ekanbonou — vert institutionnel, lisible en plein soleil (usage mobile). */
+@theme {
+  --color-ekan-50: #eefbf3;
+  --color-ekan-100: #d6f5e1;
+  --color-ekan-200: #b0e9c7;
+  --color-ekan-500: #12805a;
+  --color-ekan-600: #0d6a4a;
+  --color-ekan-700: #0a533a;
+  --color-ekan-900: #06301f;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+/* Chiffres alignés : indispensable pour des colonnes de montants. */
+.tabulaire {
+  font-variant-numeric: tabular-nums;
+}

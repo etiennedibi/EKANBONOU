@@ -1,0 +1,18 @@
+{
+  "name": "EKANBONOU SA — Registre des actionnaires",
+  "short_name": "Ekanbonou",
+  "description": "Gestion des actionnaires, du registre des titres, des dividendes et des assemblées générales.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0d6a4a",
+  "lang": "fr",
+  "dir": "ltr",
+  "categories": ["business", "finance"],
+  "icons": [
+    { "src": "/logo.jpeg", "sizes": "192x192", "type": "image/jpeg", "purpose": "any" },
+    { "src": "/logo.jpeg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any" }
+  ]
+}
