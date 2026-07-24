@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { api, fcfa, nombre, pourcentage, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
+import { FormulaireActionnaire } from '@/components/formulaire-actionnaire';
+import { useSession } from '@/lib/session-context';
 
 interface Ligne {
   id: string;
@@ -33,6 +36,12 @@ export default function PageActionnaires() {
   const [chargement, setChargement] = useState(true);
   const [exportEnCours, setExportEnCours] = useState(false);
   const [erreurExport, setErreurExport] = useState<string | null>(null);
+  const [creation, setCreation] = useState(false);
+
+  const { utilisateur } = useSession();
+  const router = useRouter();
+  const peutCreer =
+    utilisateur?.role === 'admin_systeme' || utilisateur?.role === 'secretariat_general';
 
   const charger = useCallback(async () => {
     setChargement(true);
@@ -63,27 +72,48 @@ export default function PageActionnaires() {
             </span>
           )}
         </div>
-        <button
-          onClick={async () => {
-            setErreurExport(null);
-            setExportEnCours(true);
-            try {
-              await telechargerPdf('/documents/registre', 'registre-actionnaires.pdf');
-            } catch (e) {
-              setErreurExport(e instanceof ErreurApi ? e.message : 'Export impossible.');
-            } finally {
-              setExportEnCours(false);
-            }
-          }}
-          disabled={exportEnCours}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
-        >
-          {exportEnCours ? 'Génération…' : 'Registre (PDF)'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={async () => {
+              setErreurExport(null);
+              setExportEnCours(true);
+              try {
+                await telechargerPdf('/documents/registre', 'registre-actionnaires.pdf');
+              } catch (e) {
+                setErreurExport(e instanceof ErreurApi ? e.message : 'Export impossible.');
+              } finally {
+                setExportEnCours(false);
+              }
+            }}
+            disabled={exportEnCours}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            {exportEnCours ? 'Génération…' : 'Registre (PDF)'}
+          </button>
+          {peutCreer && (
+            <button
+              onClick={() => setCreation((v) => !v)}
+              className="rounded-lg bg-ekan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-ekan-700"
+            >
+              {creation ? 'Fermer' : 'Nouvel actionnaire'}
+            </button>
+          )}
+        </div>
       </div>
 
       {erreurExport && (
         <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700">{erreurExport}</p>
+      )}
+
+      {creation && peutCreer && (
+        <FormulaireActionnaire
+          onTermine={(id) => {
+            setCreation(false);
+            if (id) router.push(`/actionnaires/${id}`);
+            else void charger();
+          }}
+          onAnnuler={() => setCreation(false)}
+        />
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">

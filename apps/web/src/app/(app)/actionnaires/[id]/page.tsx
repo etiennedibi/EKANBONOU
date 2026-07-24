@@ -4,6 +4,9 @@ import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, pourcentage, dateFr, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
 import { PiecesJustificatives } from '@/components/pieces-justificatives';
+import { HistoriqueActionnaire } from '@/components/historique-actionnaire';
+import { FormulaireActionnaire } from '@/components/formulaire-actionnaire';
+import { useSession } from '@/lib/session-context';
 
 interface Mouvement {
   id: string;
@@ -70,15 +73,21 @@ function Champ({ libelle, valeur }: { libelle: string; valeur: string | null | u
 
 export default function PageFicheActionnaire({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const { utilisateur } = useSession();
+  const peutModifier =
+    utilisateur?.role === 'admin_systeme' || utilisateur?.role === 'secretariat_general';
+
   const [f, setF] = useState<Fiche | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
+  const [edition, setEdition] = useState(false);
+  const [rechargement, setRechargement] = useState(0);
 
   useEffect(() => {
     api<{ actionnaire: Fiche }>(`/actionnaires/${id}`)
       .then((r) => setF(r.actionnaire))
       .catch((e: Error) => setErreur(e.message));
-  }, [id]);
+  }, [id, rechargement]);
 
   async function telecharger(type: 'attestation' | 'certificat') {
     setErreur(null);
@@ -102,16 +111,38 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-5">
-      <div>
-        <Link href="/actionnaires" className="text-sm text-slate-500 hover:underline">
-          ← Actionnaires
-        </Link>
-        <h1 className="mt-1 text-lg font-semibold text-slate-900">{nomComplet(f)}</h1>
-        <p className="tabulaire text-sm text-slate-500">
-          {f.numero}
-          {f.reference_source ? ` · registre initial ${f.reference_source}` : ''}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <Link href="/actionnaires" className="text-sm text-slate-500 hover:underline">
+            ← Actionnaires
+          </Link>
+          <h1 className="mt-1 text-lg font-semibold text-slate-900">{nomComplet(f)}</h1>
+          <p className="tabulaire text-sm text-slate-500">
+            {f.numero}
+            {f.reference_source ? ` · registre initial ${f.reference_source}` : ''}
+          </p>
+        </div>
+        {peutModifier && !edition && (
+          <button
+            onClick={() => setEdition(true)}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            Modifier la fiche
+          </button>
+        )}
       </div>
+
+      {edition && (
+        <FormulaireActionnaire
+          actionnaireId={f.id}
+          valeurs={f}
+          onTermine={() => {
+            setEdition(false);
+            setRechargement((n) => n + 1);
+          }}
+          onAnnuler={() => setEdition(false)}
+        />
+      )}
 
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -178,6 +209,8 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
       </section>
 
       <PiecesJustificatives actionnaireId={f.id} />
+
+      <HistoriqueActionnaire actionnaireId={f.id} />
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
