@@ -40,6 +40,15 @@ export const CODES_ERREUR = {
   // Documents
   AUCUNE_ACTION_DETENUE:
     'Cette personne ne détient aucune action : aucun document de détention ne peut être délivré.',
+  DOCUMENT_INTROUVABLE: 'Document introuvable.',
+  DOCUMENT_DEJA_DEPOSE: 'Ce fichier a déjà été déposé pour cet actionnaire.',
+  DOCUMENT_CORROMPU:
+    'Le fichier stocké est illisible ou a été altéré. L’incident a été enregistré.',
+  FICHIER_TROP_VOLUMINEUX: 'Le fichier dépasse la taille maximale autorisée.',
+  TYPE_FICHIER_REFUSE: 'Ce type de fichier n’est pas accepté.',
+  FICHIER_ABSENT: 'Aucun fichier n’a été transmis.',
+  STOCKAGE_INDISPONIBLE:
+    'Le service de stockage des pièces n’est pas disponible. Contactez l’administrateur.',
 
   // Technique
   DONNEES_INVALIDES: 'Les données transmises sont invalides.',

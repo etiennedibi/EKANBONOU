@@ -12,6 +12,7 @@
     "test": "node --test --test-concurrency=1 --import tsx test/**/*.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1094.0",
     "@nestjs/common": "^11.0.12",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.12",
@@ -20,6 +21,7 @@
     "argon2": "^0.41.1",
     "helmet": "^8.1.0",
     "libphonenumber-js": "^1.12.6",
+    "multer": "^2.2.0",
     "pdf-lib": "^1.17.1",
     "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
@@ -30,6 +32,7 @@
     "@nestjs/cli": "^11.0.5",
     "@nestjs/schematics": "^11.0.2",
     "@types/express": "^5.0.1",
+    "@types/multer": "^2.2.0",
     "@types/node": "^22.13.14",
     "@types/pg": "^8.11.11",
     "tsx": "^4.23.1",

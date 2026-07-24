@@ -1,11 +1,42 @@
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { DocumentsService } from './documents.service';
+import { PiecesService, TAILLE_MAX_OCTETS } from './pieces.service';
+import { reponse } from '../../common/reponse';
 import { ErreurMetier } from '../../common/erreurs';
 import { Roles, Utilisateur, type UtilisateurConnecte } from '../../common/auth';
 
 const uuid = z.string().uuid();
+
+const TYPES_PIECE = [
+  'piece_identite',
+  'acte_cession',
+  'proces_verbal',
+  'statuts',
+  'rapport_annuel',
+  'autre',
+] as const;
+
+const televersementSchema = z.object({
+  actionnaireId: uuid,
+  typeDocument: z.enum(TYPES_PIECE),
+  dateDocument: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullish(),
+});
 
 /**
  * Documents légaux.
@@ -17,13 +48,16 @@ const uuid = z.string().uuid();
  */
 @Controller('v1/documents')
 export class DocumentsController {
-  constructor(private readonly service: DocumentsService) {}
+  constructor(
+    private readonly service: DocumentsService,
+    private readonly pieces: PiecesService,
+  ) {}
 
-  private envoyer(res: Response, pdf: Buffer, nom: string): void {
+  private envoyer(res: Response, pdf: Buffer, nom: string, mime = 'application/pdf'): void {
     res.set({
-      'Content-Type': 'application/pdf',
+      'Content-Type': mime,
       'Content-Length': String(pdf.length),
-      'Content-Disposition': `attachment; filename="${nom}"`,
+      'Content-Disposition': `attachment; filename="${nom.replace(/["\r\n]/g, '')}"`,
       // Un document nominatif ne doit être conservé ni par le navigateur, ni
       // par un intermédiaire.
       'Cache-Control': 'no-store, no-cache, must-revalidate, private',
@@ -76,5 +110,58 @@ export class DocumentsController {
   async registre(@Utilisateur() u: UtilisateurConnecte, @Res() res: Response): Promise<void> {
     const pdf = await this.service.registre(u);
     this.envoyer(res, pdf, 'registre-actionnaires.pdf');
+  }
+
+  // --- Pièces justificatives -------------------------------------------------
+
+  /**
+   * Téléversement d'une pièce.
+   * Le fichier est chiffré avant d'être envoyé chez l'hébergeur : celui-ci ne
+   * détient que des octets illisibles.
+   */
+  @Roles('admin_systeme', 'secretariat_general')
+  @Post('pieces')
+  @UseInterceptors(FileInterceptor('fichier', { limits: { fileSize: TAILLE_MAX_OCTETS } }))
+  async televerser(
+    @UploadedFile() fichier: Express.Multer.File | undefined,
+    @Body() body: unknown,
+    @Utilisateur() u: UtilisateurConnecte,
+  ) {
+    if (!fichier) throw new ErreurMetier('FICHIER_ABSENT', 400);
+    const meta = televersementSchema.parse(body);
+    const doc = await this.pieces.televerser(fichier, meta, u);
+    return reponse('Pièce déposée et chiffrée.', { document: doc });
+  }
+
+  /** Liste des pièces d'un actionnaire. */
+  @Get('pieces/:actionnaireId')
+  async listerPieces(
+    @Param('actionnaireId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+  ) {
+    const actionnaireId = uuid.parse(id);
+    if (u.role === 'actionnaire' && u.actionnaireId !== actionnaireId) {
+      throw new ErreurMetier('ACCES_REFUSE', 403);
+    }
+    const elements = await this.pieces.lister(actionnaireId);
+    return reponse('Pièces justificatives.', { elements, total: elements.length });
+  }
+
+  /** Consultation d'une pièce. Chaque accès est journalisé nominativement. */
+  @Get('piece/:id')
+  async telechargerPiece(
+    @Param('id') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const p = await this.pieces.telecharger(uuid.parse(id), u);
+    this.envoyer(res, p.contenu, p.nom, p.mime);
+  }
+
+  @Roles('admin_systeme', 'secretariat_general')
+  @Delete('piece/:id')
+  async archiverPiece(@Param('id') id: string, @Utilisateur() u: UtilisateurConnecte) {
+    await this.pieces.archiver(uuid.parse(id), u);
+    return reponse('Pièce archivée. Le fichier reste conservé pour valeur probante.');
   }
 }

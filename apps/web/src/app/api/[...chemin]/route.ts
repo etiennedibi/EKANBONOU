@@ -45,15 +45,19 @@ async function appeler(
   chemin: string,
   req: NextRequest,
   jetonAcces: string | undefined,
-  corps: string | undefined,
+  corps: BodyInit | undefined,
+  typeContenu: string | null,
 ): Promise<Response> {
   const url = new URL(`${API}/${chemin}`);
   req.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
 
+  // Le type de contenu d'origine est relayé tel quel. Forcer application/json
+  // détruirait un envoi multipart : la frontière de séparation y est portée par
+  // l'en-tête, et sans elle le fichier est illisible côté serveur.
   return fetch(url, {
     method: req.method,
     headers: {
-      'Content-Type': 'application/json',
+      ...(typeContenu ? { 'Content-Type': typeContenu } : {}),
       ...(jetonAcces ? { Authorization: `Bearer ${jetonAcces}` } : {}),
     },
     body: corps,
@@ -64,7 +68,17 @@ async function appeler(
 async function traiter(req: NextRequest, chemin: string[]): Promise<NextResponse> {
   const route = chemin.join('/');
   const jar = await cookies();
-  let corps = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.text();
+
+  const sansCorps = req.method === 'GET' || req.method === 'HEAD';
+  let typeContenu = req.headers.get('content-type');
+
+  // Un envoi de fichier est binaire : le lire en texte le corromprait. Il est
+  // repris en octets bruts.
+  let corps: BodyInit | undefined = sansCorps
+    ? undefined
+    : typeContenu?.includes('json')
+      ? await req.text()
+      : new Uint8Array(await req.arrayBuffer());
 
   // Le navigateur ne détient plus le jeton de rafraîchissement : c'est le
   // mandataire qui le fournit à l'API, depuis le cookie httpOnly.
@@ -84,9 +98,10 @@ async function traiter(req: NextRequest, chemin: string[]): Promise<NextResponse
       return sortie;
     }
     corps = JSON.stringify({ refreshToken: jeton });
+    typeContenu = 'application/json';
   }
 
-  let res = await appeler(route, req, jar.get(COOKIE_ACCES)?.value, corps);
+  let res = await appeler(route, req, jar.get(COOKIE_ACCES)?.value, corps, typeContenu);
 
   // Réponse binaire (PDF d'attestation, de certificat, registre) : elle est
   // relayée telle quelle. Aucun jeton n'y transite, il n'y a rien à extraire.
@@ -121,7 +136,7 @@ async function traiter(req: NextRequest, chemin: string[]): Promise<NextResponse
 
     if (r.ok) {
       nouveauxJetons = (await r.json()) as ReponseJetons;
-      res = await appeler(route, req, nouveauxJetons.accessToken, corps);
+      res = await appeler(route, req, nouveauxJetons.accessToken, corps, typeContenu);
       donnees = (await res.json().catch(() => ({}))) as ReponseJetons;
     } else {
       // Refresh refusé : la session est morte, on nettoie.

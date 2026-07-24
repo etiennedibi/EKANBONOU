@@ -11,6 +11,8 @@ import { OperationsController } from './modules/operations/operations.controller
 import { OperationsService } from './modules/operations/operations.service';
 import { DocumentsController } from './modules/documents/documents.controller';
 import { DocumentsService } from './modules/documents/documents.service';
+import { PiecesService } from './modules/documents/pieces.service';
+import { StockageService } from './modules/documents/stockage.service';
 import { SanteController } from './modules/sante/sante.controller';
 import { JwtGuard, RolesGuard } from './common/auth';
 
@@ -29,6 +31,8 @@ import { JwtGuard, RolesGuard } from './common/auth';
     AnomaliesService,
     OperationsService,
     DocumentsService,
+    PiecesService,
+    StockageService,
     // Authentification puis autorisation : appliquées à TOUTES les routes.
     // Une route s'ouvre explicitement avec @Public(), jamais par omission.
     { provide: APP_GUARD, useClass: JwtGuard },

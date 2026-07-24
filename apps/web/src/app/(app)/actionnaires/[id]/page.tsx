@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, pourcentage, dateFr, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
+import { PiecesJustificatives } from '@/components/pieces-justificatives';
 
 interface Mouvement {
   id: string;
@@ -175,6 +176,8 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
           </p>
         )}
       </section>
+
+      <PiecesJustificatives actionnaireId={f.id} />
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
