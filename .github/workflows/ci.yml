@@ -157,12 +157,16 @@ jobs:
             exit 1
           fi
 
-          # .env.example est exclu : il documente la chaîne du Postgres jetable
-          # de test (postgres:test@localhost), qui n'est pas un secret. Un vrai
-          # jeton qui y serait déposé resterait attrapé par le contrôle ci-dessus.
+          # Une chaîne vers localhost est un montage de test (Postgres jetable) ;
+          # une chaîne vers un hôte distant est une fuite. Un vrai jeton déposé
+          # dans un fichier exclu resterait attrapé par le contrôle ci-dessus.
           echo "— chaînes de connexion —"
-          if git grep -nE 'postgresql://[^:]+:[^@$][^@]*@' -- . ':(exclude)*.md' ':(exclude).github/**' ':(exclude).env.example'; then
-            echo "ÉCHEC : une chaîne de connexion avec mot de passe figure dans le dépôt."
+          FUITES=$(git grep -nE 'postgresql://[^:]+:[^@$][^@]*@' \
+            -- . ':(exclude)*.md' ':(exclude).github/**' \
+            | grep -vE '@(localhost|127\.0\.0\.1)' || true)
+          if [ -n "$FUITES" ]; then
+            echo "$FUITES"
+            echo "ÉCHEC : une chaîne de connexion vers un hôte distant figure dans le dépôt."
             exit 1
           fi
 

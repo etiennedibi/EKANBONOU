@@ -47,9 +47,15 @@ async function main() {
   const idxFichier = args.indexOf('-f');
   const fichierUnique = idxFichier >= 0 ? args[idxFichier + 1] : null;
 
+  const url = chaineConnexion();
+
+  // Un Postgres local (tests, intégration continue) n'expose pas de TLS :
+  // exiger SSL ferait échouer la connexion avant la première migration.
+  const local = /@(localhost|127\.0\.0\.1|postgres)[:/]/.test(url);
+
   const client = new pg.Client({
-    connectionString: chaineConnexion(),
-    ssl: { rejectUnauthorized: false },
+    connectionString: url,
+    ssl: local ? false : { rejectUnauthorized: false },
   });
   await client.connect();
 

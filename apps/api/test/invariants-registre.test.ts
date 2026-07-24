@@ -19,7 +19,9 @@ import pg from 'pg';
 const URL_TEST =
   process.env.TEST_DATABASE_URL ?? 'postgresql://postgres:test@localhost:55433/postgres';
 
-const RACINE = join(import.meta.dirname, '..', '..', '..');
+// __dirname et non import.meta : le paquet est en CommonJS (NestJS), et
+// import.meta y est rejeté par tsc.
+const RACINE = join(__dirname, '..', '..', '..');
 const MIGRATIONS = join(RACINE, 'infra', 'supabase', 'migrations');
 
 let client: pg.Client;
