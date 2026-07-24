@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api, fcfa, nombre, pourcentage, dateFr, nomComplet } from '@/lib/api';
+import { api, fcfa, nombre, pourcentage, dateFr, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
 
 interface Mouvement {
   id: string;
@@ -71,12 +71,28 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
   const { id } = use(params);
   const [f, setF] = useState<Fiche | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState<string | null>(null);
 
   useEffect(() => {
     api<{ actionnaire: Fiche }>(`/actionnaires/${id}`)
       .then((r) => setF(r.actionnaire))
       .catch((e: Error) => setErreur(e.message));
   }, [id]);
+
+  async function telecharger(type: 'attestation' | 'certificat') {
+    setErreur(null);
+    setEnCours(type);
+    try {
+      await telechargerPdf(
+        `/documents/${type}/${id}`,
+        `${type}-${f?.numero ?? id}.pdf`,
+      );
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.message : 'Document indisponible.');
+    } finally {
+      setEnCours(null);
+    }
+  }
 
   if (erreur) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{erreur}</p>;
   if (!f) return <p className="text-sm text-slate-500">Chargement…</p>;
@@ -131,6 +147,34 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
           </Link>
         </section>
       )}
+
+      <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-sm font-semibold text-slate-900">Documents</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Chaque délivrance est consignée au journal d’audit.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            onClick={() => void telecharger('attestation')}
+            disabled={enCours !== null || f.actions <= 0}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            {enCours === 'attestation' ? 'Génération…' : 'Attestation d’actionnaire'}
+          </button>
+          <button
+            onClick={() => void telecharger('certificat')}
+            disabled={enCours !== null}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            {enCours === 'certificat' ? 'Génération…' : 'Certificat de détention'}
+          </button>
+        </div>
+        {f.actions <= 0 && (
+          <p className="mt-2 text-xs text-slate-400">
+            Aucune action détenue : l’attestation ne peut être délivrée.
+          </p>
+        )}
+      </section>
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">

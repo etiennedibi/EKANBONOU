@@ -88,6 +88,35 @@ export const changerMotDePasse = (ancienMotDePasse: string, nouveauMotDePasse: s
     body: JSON.stringify({ ancienMotDePasse, nouveauMotDePasse }),
   });
 
+/**
+ * Télécharge un document PDF. Il transite par le mandataire, donc sous
+ * authentification et avec une trace au journal d'audit — jamais par une URL
+ * publique ou signée, qui serait rejouable et non révocable.
+ */
+export async function telechargerPdf(chemin: string, nomFichier: string): Promise<void> {
+  const res = await fetch(`${BASE}${chemin}`, { credentials: 'same-origin' });
+
+  if (!res.ok) {
+    const corps = await res.json().catch(() => ({}));
+    const e = (corps as { error?: { code: string; message: string } }).error;
+    throw new ErreurApi(
+      e?.code ?? 'ERREUR_INCONNUE',
+      e?.message ?? 'Document indisponible.',
+      res.status,
+    );
+  }
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nomFichier;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 // --- Formatage ---------------------------------------------------------------
 
 export const fcfa = (n: number | string | null | undefined): string =>

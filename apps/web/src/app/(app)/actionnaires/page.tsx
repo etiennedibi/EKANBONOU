@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api, fcfa, nombre, pourcentage, nomComplet } from '@/lib/api';
+import { api, fcfa, nombre, pourcentage, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
 
 interface Ligne {
   id: string;
@@ -31,6 +31,8 @@ export default function PageActionnaires() {
   const [page, setPage] = useState(1);
   const [donnees, setDonnees] = useState<{ elements: Ligne[]; pagination: { total: number; pages: number } } | null>(null);
   const [chargement, setChargement] = useState(true);
+  const [exportEnCours, setExportEnCours] = useState(false);
+  const [erreurExport, setErreurExport] = useState<string | null>(null);
 
   const charger = useCallback(async () => {
     setChargement(true);
@@ -52,14 +54,37 @@ export default function PageActionnaires() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-lg font-semibold text-slate-900">Actionnaires</h1>
-        {donnees && (
-          <span className="tabulaire text-sm text-slate-500">
-            {nombre(donnees.pagination.total)} inscrit(s)
-          </span>
-        )}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h1 className="text-lg font-semibold text-slate-900">Actionnaires</h1>
+          {donnees && (
+            <span className="tabulaire text-sm text-slate-500">
+              {nombre(donnees.pagination.total)} inscrit(s)
+            </span>
+          )}
+        </div>
+        <button
+          onClick={async () => {
+            setErreurExport(null);
+            setExportEnCours(true);
+            try {
+              await telechargerPdf('/documents/registre', 'registre-actionnaires.pdf');
+            } catch (e) {
+              setErreurExport(e instanceof ErreurApi ? e.message : 'Export impossible.');
+            } finally {
+              setExportEnCours(false);
+            }
+          }}
+          disabled={exportEnCours}
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+        >
+          {exportEnCours ? 'Génération…' : 'Registre (PDF)'}
+        </button>
       </div>
+
+      {erreurExport && (
+        <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700">{erreurExport}</p>
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <input

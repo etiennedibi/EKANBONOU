@@ -20,6 +20,7 @@
     "argon2": "^0.41.1",
     "helmet": "^8.1.0",
     "libphonenumber-js": "^1.12.6",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",

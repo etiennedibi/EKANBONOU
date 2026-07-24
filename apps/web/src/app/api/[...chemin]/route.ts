@@ -87,6 +87,21 @@ async function traiter(req: NextRequest, chemin: string[]): Promise<NextResponse
   }
 
   let res = await appeler(route, req, jar.get(COOKIE_ACCES)?.value, corps);
+
+  // Réponse binaire (PDF d'attestation, de certificat, registre) : elle est
+  // relayée telle quelle. Aucun jeton n'y transite, il n'y a rien à extraire.
+  const binaire = res.ok && !(res.headers.get('content-type') ?? '').includes('json');
+  if (binaire) {
+    return new NextResponse(res.body, {
+      status: res.status,
+      headers: {
+        'Content-Type': res.headers.get('content-type') ?? 'application/octet-stream',
+        'Content-Disposition': res.headers.get('content-disposition') ?? 'attachment',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+      },
+    });
+  }
+
   let donnees = (await res.json().catch(() => ({}))) as ReponseJetons;
 
   // Session expirée : on renouvelle puis on rejoue la requête, une seule fois.

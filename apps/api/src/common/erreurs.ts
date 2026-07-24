@@ -37,6 +37,10 @@ export const CODES_ERREUR = {
     'Vous avez saisi cette opération : sa validation revient à une autre personne.',
   CONTREPARTIE_REQUISE: 'Une cession ou un transfert exige un cédant.',
 
+  // Documents
+  AUCUNE_ACTION_DETENUE:
+    'Cette personne ne détient aucune action : aucun document de détention ne peut être délivré.',
+
   // Technique
   DONNEES_INVALIDES: 'Les données transmises sont invalides.',
   ERREUR_INTERNE: 'Une erreur interne est survenue. L’incident a été enregistré.',

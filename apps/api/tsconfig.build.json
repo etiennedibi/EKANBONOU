@@ -3,7 +3,12 @@
   "compilerOptions": {
     "noEmit": false,
     "rootDir": "./src",
-    "outDir": "./dist"
+    "outDir": "./dist",
+
+    // nest-cli efface dist à chaque build. Avec la compilation incrémentale,
+    // TypeScript croit les fichiers déjà émis et n'en réécrit aucun : le dist
+    // reconstruit est alors amputé des modules non modifiés.
+    "incremental": false
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist", "test", "**/*.test.ts"]
