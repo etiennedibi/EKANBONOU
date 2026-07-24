@@ -14,6 +14,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { DocumentsService } from './documents.service';
 import { PiecesService, TAILLE_MAX_OCTETS } from './pieces.service';
+import { AssembleePdfService } from './assemblee-pdf.service';
 import { reponse } from '../../common/reponse';
 import { ErreurMetier } from '../../common/erreurs';
 import { Roles, Utilisateur, type UtilisateurConnecte } from '../../common/auth';
@@ -51,6 +52,7 @@ export class DocumentsController {
   constructor(
     private readonly service: DocumentsService,
     private readonly pieces: PiecesService,
+    private readonly assembleePdf: AssembleePdfService,
   ) {}
 
   private envoyer(res: Response, pdf: Buffer, nom: string, mime = 'application/pdf'): void {
@@ -110,6 +112,47 @@ export class DocumentsController {
   async registre(@Utilisateur() u: UtilisateurConnecte, @Res() res: Response): Promise<void> {
     const pdf = await this.service.registre(u);
     this.envoyer(res, pdf, 'registre-actionnaires.pdf');
+  }
+
+  // --- Documents d'assemblée -------------------------------------------------
+
+  /**
+   * Avis de convocation, portant les mentions de l'article 29.1 des statuts.
+   * Sert à l'insertion au journal d'annonces légales comme à l'envoi individuel.
+   */
+  @Roles('admin_systeme', 'pdg', 'secretariat_general', 'commissaire_aux_comptes')
+  @Get('convocation/:assembleeId')
+  async avisConvocation(
+    @Param('assembleeId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdf = await this.assembleePdf.avisConvocation(uuid.parse(id), u);
+    this.envoyer(res, pdf, 'avis-convocation.pdf');
+  }
+
+  /** Feuille de présence, au format exigé par l'article 29.5.6. */
+  @Roles('admin_systeme', 'pdg', 'secretariat_general', 'commissaire_aux_comptes')
+  @Get('feuille-presence/:assembleeId')
+  async feuillePresence(
+    @Param('assembleeId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdf = await this.assembleePdf.feuillePresence(uuid.parse(id), u);
+    this.envoyer(res, pdf, 'feuille-presence.pdf');
+  }
+
+  /** Procès-verbal des délibérations, destiné au registre spécial (art. 29.6.5). */
+  @Roles('admin_systeme', 'pdg', 'secretariat_general', 'commissaire_aux_comptes')
+  @Get('proces-verbal/:assembleeId')
+  async procesVerbal(
+    @Param('assembleeId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdf = await this.assembleePdf.procesVerbal(uuid.parse(id), u);
+    this.envoyer(res, pdf, 'proces-verbal.pdf');
   }
 
   // --- Pièces justificatives -------------------------------------------------

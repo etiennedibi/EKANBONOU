@@ -13,6 +13,7 @@ import { DocumentsController } from './modules/documents/documents.controller';
 import { DocumentsService } from './modules/documents/documents.service';
 import { PiecesService } from './modules/documents/pieces.service';
 import { StockageService } from './modules/documents/stockage.service';
+import { AssembleePdfService } from './modules/documents/assemblee-pdf.service';
 import {
   AssembleesController,
   ResolutionsController,
@@ -41,6 +42,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     PiecesService,
     StockageService,
     AssembleesService,
+    AssembleePdfService,
     // Authentification puis autorisation : appliquées à TOUTES les routes.
     // Une route s'ouvre explicitement avec @Public(), jamais par omission.
     { provide: APP_GUARD, useClass: JwtGuard },
