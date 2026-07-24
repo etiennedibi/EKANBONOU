@@ -1,0 +1,60 @@
+/**
+ * Catalogue des erreurs métier.
+ *
+ * Règle : le message technique d'une exception ne sort JAMAIS de l'API.
+ * Le client reçoit un code stable et un message en français résolu depuis ce
+ * code — l'un pour le programme, l'autre pour l'utilisateur.
+ */
+export const CODES_ERREUR = {
+  // Authentification
+  IDENTIFIANTS_INVALIDES: 'Numéro de téléphone ou mot de passe incorrect.',
+  COMPTE_VERROUILLE: 'Compte temporairement verrouillé après plusieurs tentatives infructueuses.',
+  COMPTE_SUSPENDU: 'Ce compte est suspendu. Contactez l’administrateur.',
+  JETON_INVALIDE: 'Session invalide ou expirée. Reconnectez-vous.',
+  JETON_EXPIRE: 'Session expirée. Reconnectez-vous.',
+  JETON_REUTILISE: 'Session révoquée pour raison de sécurité. Reconnectez-vous.',
+  MOT_DE_PASSE_FAIBLE: 'Le mot de passe ne respecte pas la politique de sécurité.',
+  CHANGEMENT_MDP_REQUIS: 'Vous devez changer votre mot de passe avant de continuer.',
+  TELEPHONE_INVALIDE: 'Le numéro de téléphone est invalide.',
+
+  // Autorisation
+  NON_AUTHENTIFIE: 'Authentification requise.',
+  ACCES_REFUSE: 'Vous n’avez pas les droits nécessaires pour cette opération.',
+
+  // Métier
+  ACTIONNAIRE_INTROUVABLE: 'Actionnaire introuvable.',
+  ANOMALIE_INTROUVABLE: 'Anomalie introuvable.',
+  ANOMALIE_DEJA_RESOLUE: 'Cette anomalie a déjà été résolue.',
+  SOLDE_INSUFFISANT: 'L’actionnaire ne détient pas assez d’actions pour cette opération.',
+  CAPITAL_DEPASSE: 'L’opération porterait le total détenu au-delà des actions émises.',
+  REGISTRE_IMMUABLE: 'Le registre des titres ne peut être modifié. Utilisez une contre-passation.',
+  QUANTITE_INVALIDE: 'La quantité d’actions doit être un entier strictement positif.',
+
+  // Technique
+  DONNEES_INVALIDES: 'Les données transmises sont invalides.',
+  ERREUR_INTERNE: 'Une erreur interne est survenue. L’incident a été enregistré.',
+} as const;
+
+export type CodeErreur = keyof typeof CODES_ERREUR;
+
+export class ErreurMetier extends Error {
+  constructor(
+    readonly code: CodeErreur,
+    readonly statut: number = 400,
+    readonly details?: unknown,
+  ) {
+    super(CODES_ERREUR[code]);
+    this.name = 'ErreurMetier';
+  }
+}
+
+/** Traduit une erreur Postgres levée par un trigger en erreur métier. */
+export function traduireErreurPostgres(e: unknown): ErreurMetier | null {
+  const msg = e instanceof Error ? e.message : String(e);
+
+  if (msg.includes('append-only')) return new ErreurMetier('REGISTRE_IMMUABLE', 409);
+  if (msg.includes('ne détient que')) return new ErreurMetier('SOLDE_INSUFFISANT', 409, msg);
+  if (msg.includes('Invariant violé')) return new ErreurMetier('CAPITAL_DEPASSE', 409, msg);
+
+  return null;
+}

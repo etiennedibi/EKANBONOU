@@ -1,0 +1,26 @@
+{
+  "name": "ekanbonou",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Logiciel de gestion des actionnaires de Ekanbonou SA",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:status": "node scripts/migrate.mjs --status",
+    "api:dev": "npm run start:dev --workspace=@ekanbonou/api",
+    "api:build": "npm run build --workspace=@ekanbonou/api",
+    "api:test": "npm run test --workspace=@ekanbonou/api"
+  },
+  "devDependencies": {
+    "dotenv": "^16.4.7"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
