@@ -24,12 +24,14 @@ import { AssembleesService } from './modules/assemblees/assemblees.service';
 import { DividendesController } from './modules/dividendes/dividendes.controller';
 import { DividendesService } from './modules/dividendes/dividendes.service';
 import { SanteController } from './modules/sante/sante.controller';
+import { PublicController } from './modules/public/public.controller';
 import { JwtGuard, RolesGuard } from './common/auth';
 
 @Module({
   imports: [DatabaseModule, AuthModule],
   controllers: [
     SanteController,
+    PublicController,
     ActionnairesController,
     AnomaliesController,
     TableauBordController,

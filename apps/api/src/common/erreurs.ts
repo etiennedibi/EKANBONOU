@@ -95,6 +95,7 @@ export const CODES_ERREUR = {
 
   // Technique
   DONNEES_INVALIDES: 'Les données transmises sont invalides.',
+  TROP_DE_REQUETES: 'Trop de requêtes. Réessayez dans un instant.',
   ERREUR_INTERNE: 'Une erreur interne est survenue. L’incident a été enregistré.',
 } as const;
 

@@ -27,6 +27,15 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       connectionTimeoutMillis: 10_000,
     });
 
+    // Le pooler Supabase (mode transaction) ferme les connexions inactives. Sans
+    // cet écouteur, pg émet un événement « error » sur le client au repos que
+    // Node traite comme une erreur non gérée — et tue le processus. C'est le
+    // piège classique du pool pg : l'écouteur laisse pg retirer le client fautif
+    // et poursuivre sans interruption de service.
+    this.pool.on('error', (e) => {
+      this.logger.warn(`Connexion inactive fermée par le pooler : ${e.message}. Poursuite normale.`);
+    });
+
     const { rows } = await this.pool.query<{ denomination: string }>(
       'select denomination from societe limit 1',
     );
