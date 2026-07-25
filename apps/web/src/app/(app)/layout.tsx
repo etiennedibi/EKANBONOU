@@ -57,7 +57,12 @@ export default function LayoutApplication({ children }: { children: React.ReactN
     );
   }
 
-  const liens = NAV.filter((l) => l.roles.includes(utilisateur.role));
+  // Un actionnaire n'a pas accès aux écrans internes : son unique entrée est
+  // son espace personnel, c'est-à-dire sa propre fiche.
+  const liens =
+    utilisateur.role === 'actionnaire' && utilisateur.actionnaireId
+      ? [{ href: `/actionnaires/${utilisateur.actionnaireId}`, libelle: 'Mon espace' }]
+      : NAV.filter((l) => l.roles.includes(utilisateur.role));
 
   return (
     <div className="min-h-dvh">

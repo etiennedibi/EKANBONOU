@@ -147,3 +147,15 @@ export const nomComplet = (a: {
   prenoms?: string | null;
   raison_sociale?: string | null;
 }): string => a.raison_sociale ?? [a.nom, a.prenoms].filter(Boolean).join(' ');
+
+/**
+ * Page d'accueil selon le rôle.
+ * Un actionnaire va sur sa propre fiche — son espace personnel. Les profils
+ * internes vont au tableau de bord, qui est interdit à l'actionnaire.
+ */
+export function accueilSelonRole(u: Utilisateur): string {
+  if (u.role === 'actionnaire' && u.actionnaireId) {
+    return `/actionnaires/${u.actionnaireId}`;
+  }
+  return '/tableau-bord';
+}

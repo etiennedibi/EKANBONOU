@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { changerMotDePasse, ErreurApi } from '@/lib/api';
+import { changerMotDePasse, ErreurApi, accueilSelonRole } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
 
 /** Force du mot de passe : 12 caractères et 3 familles sur 4, comme l'API. */
@@ -14,7 +14,7 @@ function evaluer(mdp: string): { familles: number; longueurOk: boolean; valide: 
 
 export default function PageMotDePasse() {
   const router = useRouter();
-  const { majUtilisateur } = useSession();
+  const { utilisateur, majUtilisateur } = useSession();
 
   const [ancien, setAncien] = useState('');
   const [nouveau, setNouveau] = useState('');
@@ -32,7 +32,7 @@ export default function PageMotDePasse() {
     try {
       await changerMotDePasse(ancien, nouveau);
       majUtilisateur({ doitChangerMotDePasse: false });
-      router.replace('/tableau-bord');
+      router.replace(utilisateur ? accueilSelonRole(utilisateur) : '/');
     } catch (err) {
       setErreur(err instanceof ErreurApi ? err.message : 'Modification impossible.');
     } finally {

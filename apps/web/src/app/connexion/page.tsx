@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useSession } from '@/lib/session-context';
-import { ErreurApi } from '@/lib/api';
+import { ErreurApi, accueilSelonRole } from '@/lib/api';
 
 export default function PageConnexion() {
   const { utilisateur, chargement, connexion } = useSession();
@@ -16,7 +16,7 @@ export default function PageConnexion() {
   const [envoi, setEnvoi] = useState(false);
 
   useEffect(() => {
-    if (!chargement && utilisateur) router.replace('/tableau-bord');
+    if (!chargement && utilisateur) router.replace(accueilSelonRole(utilisateur));
   }, [chargement, utilisateur, router]);
 
   async function soumettre(e: React.FormEvent) {
@@ -25,7 +25,7 @@ export default function PageConnexion() {
     setEnvoi(true);
     try {
       const u = await connexion(telephone, motDePasse);
-      router.replace(u.doitChangerMotDePasse ? '/mot-de-passe' : '/tableau-bord');
+      router.replace(u.doitChangerMotDePasse ? '/mot-de-passe' : accueilSelonRole(u));
     } catch (err) {
       setErreur(
         err instanceof ErreurApi ? err.message : 'Connexion impossible. Réessayez dans un instant.',

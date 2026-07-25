@@ -219,7 +219,7 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
 
       <PiecesJustificatives actionnaireId={f.id} />
 
-      <HistoriqueActionnaire actionnaireId={f.id} />
+      {utilisateur?.role !== 'actionnaire' && <HistoriqueActionnaire actionnaireId={f.id} />}
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
