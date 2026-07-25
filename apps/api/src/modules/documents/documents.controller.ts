@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { DocumentsService } from './documents.service';
 import { PiecesService, TAILLE_MAX_OCTETS } from './pieces.service';
 import { AssembleePdfService } from './assemblee-pdf.service';
+import { CarteService } from './carte.service';
 import { reponse } from '../../common/reponse';
 import { ErreurMetier } from '../../common/erreurs';
 import { Roles, Utilisateur, type UtilisateurConnecte } from '../../common/auth';
@@ -53,6 +54,7 @@ export class DocumentsController {
     private readonly service: DocumentsService,
     private readonly pieces: PiecesService,
     private readonly assembleePdf: AssembleePdfService,
+    private readonly carteService: CarteService,
   ) {}
 
   private envoyer(res: Response, pdf: Buffer, nom: string, mime = 'application/pdf'): void {
@@ -112,6 +114,25 @@ export class DocumentsController {
   async registre(@Utilisateur() u: UtilisateurConnecte, @Res() res: Response): Promise<void> {
     const pdf = await this.service.registre(u);
     this.envoyer(res, pdf, 'registre-actionnaires.pdf');
+  }
+
+  /**
+   * Carte d'actionnaire (recto-verso, format carte bancaire).
+   * Un actionnaire peut obtenir la sienne ; les profils internes celle de
+   * n'importe quel inscrit.
+   */
+  @Get('carte/:actionnaireId')
+  async carte(
+    @Param('actionnaireId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const actionnaireId = uuid.parse(id);
+    if (u.role === 'actionnaire' && u.actionnaireId !== actionnaireId) {
+      throw new ErreurMetier('ACCES_REFUSE', 403);
+    }
+    const pdf = await this.carteService.carte(actionnaireId, u);
+    this.envoyer(res, pdf, 'carte-actionnaire.pdf');
   }
 
   // --- Documents d'assemblée -------------------------------------------------

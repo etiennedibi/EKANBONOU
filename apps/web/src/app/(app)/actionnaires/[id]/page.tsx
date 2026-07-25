@@ -27,6 +27,7 @@ interface Mouvement {
 interface Fiche {
   id: string;
   numero: string;
+  matricule: string;
   type_personne: string;
   nom: string;
   prenoms: string | null;
@@ -89,13 +90,13 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
       .catch((e: Error) => setErreur(e.message));
   }, [id, rechargement]);
 
-  async function telecharger(type: 'attestation' | 'certificat') {
+  async function telecharger(type: 'attestation' | 'certificat' | 'carte') {
     setErreur(null);
     setEnCours(type);
     try {
       await telechargerPdf(
         `/documents/${type}/${id}`,
-        `${type}-${f?.numero ?? id}.pdf`,
+        `${type}-${f?.matricule ?? f?.numero ?? id}.pdf`,
       );
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : 'Document indisponible.');
@@ -119,6 +120,7 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
           <h1 className="mt-1 text-lg font-semibold text-slate-900">{nomComplet(f)}</h1>
           <p className="tabulaire text-sm text-slate-500">
             {f.numero}
+            {f.matricule ? ` · matricule ${f.matricule}` : ''}
             {f.reference_source ? ` · registre initial ${f.reference_source}` : ''}
           </p>
         </div>
@@ -199,6 +201,13 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
           >
             {enCours === 'certificat' ? 'Génération…' : 'Certificat de détention'}
+          </button>
+          <button
+            onClick={() => void telecharger('carte')}
+            disabled={enCours !== null}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            {enCours === 'carte' ? 'Génération…' : 'Carte de membre'}
           </button>
         </div>
         {f.actions <= 0 && (

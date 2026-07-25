@@ -22,6 +22,12 @@ const schema = z.object({
 
   /** Origines autorisées par CORS, séparées par des virgules. */
   CORS_ORIGINS: z.string().optional(),
+
+  /**
+   * Base de l'URL encodée dans le QR de la carte d'actionnaire.
+   * Le QR pointe vers {base}/a/{matricule}. À remplacer par le vrai domaine.
+   */
+  CARTE_URL_BASE: z.string().default('https://ekanbonou.ci'),
 });
 
 export type Config = z.infer<typeof schema> & { databaseUrl: string };
