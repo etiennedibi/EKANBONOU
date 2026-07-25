@@ -91,12 +91,20 @@ export default function PageActionnaires() {
             {exportEnCours ? 'Génération…' : 'Registre (PDF)'}
           </button>
           {peutCreer && (
-            <button
-              onClick={() => setCreation((v) => !v)}
-              className="rounded-lg bg-ekan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-ekan-700"
-            >
-              {creation ? 'Fermer' : 'Nouvel actionnaire'}
-            </button>
+            <>
+              <Link
+                href="/coordonnees"
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Coordonnées & import
+              </Link>
+              <button
+                onClick={() => setCreation((v) => !v)}
+                className="rounded-lg bg-ekan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-ekan-700"
+              >
+                {creation ? 'Fermer' : 'Nouvel actionnaire'}
+              </button>
+            </>
           )}
         </div>
       </div>

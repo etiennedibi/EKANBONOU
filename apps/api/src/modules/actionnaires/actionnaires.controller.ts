@@ -1,12 +1,27 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { ActionnairesService } from './actionnaires.service';
+import { ImportCoordonneesService } from './import-coordonnees.service';
 import {
   changementStatutSchema,
   creationSchema,
   modificationSchema,
 } from './actionnaires.dto';
 import { Roles, Utilisateur, type UtilisateurConnecte } from '../../common/auth';
+import { ErreurMetier } from '../../common/erreurs';
 import { reponse, reponsePaginee } from '../../common/reponse';
 
 const listerSchema = z.object({
@@ -16,12 +31,23 @@ const listerSchema = z.object({
   taille: z.coerce.number().int().positive().max(200).default(50),
 });
 
+const INTERNES = [
+  'admin_systeme',
+  'pdg',
+  'direction_financiere',
+  'secretariat_general',
+  'commissaire_aux_comptes',
+] as const;
+
 @Controller('v1/actionnaires')
 export class ActionnairesController {
-  constructor(private readonly service: ActionnairesService) {}
+  constructor(
+    private readonly service: ActionnairesService,
+    private readonly importService: ImportCoordonneesService,
+  ) {}
 
   /** La liste complète du registre est réservée aux profils internes. */
-  @Roles('admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes')
+  @Roles(...INTERNES)
   @Get()
   async lister(@Query() query: unknown) {
     const f = listerSchema.parse(query);
@@ -31,6 +57,54 @@ export class ActionnairesController {
       taille: f.taille,
       total,
     });
+  }
+
+  // --- Complétude et import en masse -----------------------------------------
+  // Déclarés AVANT la route :id pour ne pas être capturés par elle.
+
+  /** Taux de complétude des coordonnées, global et par antenne. */
+  @Roles(...INTERNES)
+  @Get('completude')
+  async completude() {
+    const c = await this.importService.completude();
+    return reponse('Complétude des coordonnées.', c);
+  }
+
+  /** Modèle CSV pré-rempli avec le numéro et l'identité de chaque actionnaire. */
+  @Roles('admin_systeme', 'secretariat_general')
+  @Get('modele-import')
+  async modeleImport(@Res() res: Response): Promise<void> {
+    const csv = await this.importService.modele();
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="modele-coordonnees-actionnaires.csv"',
+      'Cache-Control': 'no-store',
+    });
+    res.end(csv);
+  }
+
+  /**
+   * Import en masse des coordonnées.
+   * `?simulation=true` (défaut) n'écrit rien et montre ce qui se passerait ;
+   * `?simulation=false` applique réellement.
+   */
+  @Roles('admin_systeme', 'secretariat_general')
+  @Post('import-coordonnees')
+  @UseInterceptors(FileInterceptor('fichier', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  async importCoordonnees(
+    @UploadedFile() fichier: Express.Multer.File | undefined,
+    @Query('simulation') simulation: string | undefined,
+    @Utilisateur() u: UtilisateurConnecte,
+  ) {
+    if (!fichier) throw new ErreurMetier('FICHIER_ABSENT', 400);
+    const estSimulation = simulation !== 'false';
+    const rapport = await this.importService.analyser(fichier.buffer, estSimulation, u);
+    return reponse(
+      estSimulation
+        ? `Simulation : ${rapport.misAJour} fiche(s) seraient mises à jour, ${rapport.enErreur} en erreur.`
+        : `${rapport.misAJour} fiche(s) mises à jour.`,
+      { rapport },
+    );
   }
 
   /** Tout profil, mais un actionnaire ne voit que sa propre fiche. */

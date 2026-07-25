@@ -4,6 +4,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ActionnairesController } from './modules/actionnaires/actionnaires.controller';
 import { ActionnairesService } from './modules/actionnaires/actionnaires.service';
+import { ImportCoordonneesService } from './modules/actionnaires/import-coordonnees.service';
 import { AnomaliesController } from './modules/anomalies/anomalies.controller';
 import { AnomaliesService } from './modules/anomalies/anomalies.service';
 import { TableauBordController } from './modules/tableau-bord/tableau-bord.controller';
@@ -39,6 +40,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
   ],
   providers: [
     ActionnairesService,
+    ImportCoordonneesService,
     AnomaliesService,
     OperationsService,
     DocumentsService,

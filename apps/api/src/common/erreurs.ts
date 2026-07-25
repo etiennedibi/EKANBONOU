@@ -24,6 +24,8 @@ export const CODES_ERREUR = {
   // Métier
   ACTIONNAIRE_INTROUVABLE: 'Actionnaire introuvable.',
   AUCUNE_MODIFICATION: 'Aucun champ n’a été modifié.',
+  FICHIER_VIDE: 'Le fichier ne contient aucune ligne de données.',
+  COLONNE_NUMERO_ABSENTE: 'La colonne « Numéro » est obligatoire pour le rapprochement.',
   TELEPHONE_DEJA_UTILISE: 'Ce numéro de téléphone est déjà rattaché à un autre actionnaire.',
   ACTIONNAIRE_DETIENT_ENCORE:
     'Cet actionnaire détient encore des actions : ses titres doivent d’abord être cédés.',
