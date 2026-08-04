@@ -17,6 +17,7 @@ import { PiecesService, TAILLE_MAX_OCTETS } from './pieces.service';
 import { AssembleePdfService } from './assemblee-pdf.service';
 import { CarteService } from './carte.service';
 import { RecuService } from './recu.service';
+import { PretsPdfService } from './prets-pdf.service';
 import { reponse } from '../../common/reponse';
 import { ErreurMetier } from '../../common/erreurs';
 import { Roles, Utilisateur, type UtilisateurConnecte } from '../../common/auth';
@@ -57,6 +58,7 @@ export class DocumentsController {
     private readonly assembleePdf: AssembleePdfService,
     private readonly carteService: CarteService,
     private readonly recuService: RecuService,
+    private readonly pretsPdf: PretsPdfService,
   ) {}
 
   private envoyer(res: Response, pdf: Buffer, nom: string, mime = 'application/pdf'): void {
@@ -150,6 +152,28 @@ export class DocumentsController {
   ): Promise<void> {
     const pdf = await this.recuService.recu(uuid.parse(id), u);
     this.envoyer(res, pdf, 'recu-cotisation.pdf');
+  }
+
+  /** Contrat de prêt (décaissé). Un membre n'obtient que les siens. */
+  @Get('contrat-pret/:pretId')
+  async contratPret(
+    @Param('pretId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdf = await this.pretsPdf.contrat(uuid.parse(id), u);
+    this.envoyer(res, pdf, 'contrat-pret.pdf');
+  }
+
+  /** Reçu de remboursement de prêt. Un membre n'obtient que les siens. */
+  @Get('recu-remboursement/:remboursementId')
+  async recuRemboursement(
+    @Param('remboursementId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdf = await this.pretsPdf.recuRemboursement(uuid.parse(id), u);
+    this.envoyer(res, pdf, 'recu-remboursement.pdf');
   }
 
   // --- Documents d'assemblée -------------------------------------------------
