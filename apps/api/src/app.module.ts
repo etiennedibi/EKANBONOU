@@ -28,6 +28,8 @@ import { SanteController } from './modules/sante/sante.controller';
 import { PublicController } from './modules/public/public.controller';
 import { CotisationsController } from './modules/cotisations/cotisations.controller';
 import { CotisationsService } from './modules/cotisations/cotisations.service';
+import { PretsController } from './modules/prets/prets.controller';
+import { PretsService } from './modules/prets/prets.service';
 import { JwtGuard, RolesGuard } from './common/auth';
 
 @Module({
@@ -36,6 +38,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     SanteController,
     PublicController,
     CotisationsController,
+    PretsController,
     ActionnairesController,
     AnomaliesController,
     TableauBordController,
@@ -59,6 +62,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     RecuService,
     DividendesService,
     CotisationsService,
+    PretsService,
     // Authentification puis autorisation : appliquées à TOUTES les routes.
     // Une route s'ouvre explicitement avec @Public(), jamais par omission.
     { provide: APP_GUARD, useClass: JwtGuard },
