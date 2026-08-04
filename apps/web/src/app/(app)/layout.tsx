@@ -9,6 +9,11 @@ import { LIBELLE_ROLE, type Role } from '@/lib/api';
 
 const NAV: { href: string; libelle: string; roles: Role[] }[] = [
   {
+    href: '/synthese',
+    libelle: 'Synthèse',
+    roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'],
+  },
+  {
     href: '/tableau-bord',
     libelle: 'Tableau de bord',
     roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'],

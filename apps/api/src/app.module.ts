@@ -33,6 +33,7 @@ import { PretsController } from './modules/prets/prets.controller';
 import { PretsService } from './modules/prets/prets.service';
 import { SolidariteController } from './modules/solidarite/solidarite.controller';
 import { SolidariteService } from './modules/solidarite/solidarite.service';
+import { AssociationController } from './modules/association/association.controller';
 import { JwtGuard, RolesGuard } from './common/auth';
 
 @Module({
@@ -43,6 +44,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     CotisationsController,
     PretsController,
     SolidariteController,
+    AssociationController,
     ActionnairesController,
     AnomaliesController,
     TableauBordController,

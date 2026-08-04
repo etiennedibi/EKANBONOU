@@ -39,12 +39,14 @@ Sept profils : `admin_systeme`, `pdg`, `direction_financiere`, `secretariat_gene
 | Base Supabase `joxsmymuyyxiqpwspkyq` (eu-west-1) | 12 tables, RLS active et forcée |
 | Registre importé | 472 actionnaires, 480 souscriptions, 4 990/5 000 actions |
 | Anomalies tracées | 21, dont 9 bloquantes |
-| API NestJS `apps/api` | auth, actionnaires, anomalies, opérations (maker/checker), assemblées, dividendes, documents (PDF), **cotisations + caisse**, tableau de bord, santé |
-| Frontend `apps/web` | Next.js, PWA — tous les écrans internes + espace actionnaire ; écrans **cotisations** et **caisse** |
-| Volet association | Les membres **sont** les actionnaires (matricule = n° de membre). Cotisations mensuelles (barème versionné), paiements, caisse append-only, reçu PDF, exports CSV. Rôle **`tresorier`** ajouté. |
+| API NestJS `apps/api` | auth, actionnaires, anomalies, opérations (maker/checker), assemblées, dividendes, documents (PDF), **cotisations + caisse**, **prêts**, **fonds de solidarité**, **synthèse association**, tableau de bord, santé |
+| Frontend `apps/web` | Next.js, PWA — écrans internes + espace actionnaire ; **cotisations, caisse, prêts, solidarité, synthèse** |
+| Volet association | Les membres **sont** les actionnaires (matricule = n° de membre). Cotisations mensuelles (barème versionné), caisse, **prêts** (intérêt simple, échéancier immuable, pénalités, contrat PDF), **fonds de solidarité** (contribution mensuelle + aides, solde distinct de la caisse). Rôle **`tresorier`** (accueil : `/synthese`, pas `/tableau-bord`). |
 | Runner de migrations | `npm run db:migrate` |
 
-**Ce qui n'existe pas encore :** notifications SMS/e-mail (aucun fournisseur), CI. Le montant mensuel de cotisation n'est **pas** paramétré en base (à fixer par le trésorier — aucun chiffre inventé).
+**Numérotation** : `ACT-`/`MVT-` (titres), `REC-` cotisation, `CAI-` caisse, `PRET-`/`REM-` prêts, `FDS-`/`CTS-`/`AID-` fonds de solidarité, `OP-`/`AG-`/`DIV-`.
+
+**Ce qui n'existe pas encore :** notifications SMS/e-mail (aucun fournisseur), CI. Les montants (cotisation, contribution au fonds, taux/plafond de prêt) ne sont **pas** paramétrés en base — à fixer par le trésorier, aucun chiffre inventé.
 
 **Documents de conception** (`docs/01` à `docs/07`, 13 ADR) : produits par une passe automatisée **avant** lecture des documents réels de la société. Ils supposent le **Bénin**, plusieurs catégories d'actions et une libération partielle — **tous ces points sont faux**. À corriger avant réutilisation. Le schéma v0 correspondant est archivé dans `docs/reference/schema-genere-v0/` et ne doit pas être appliqué.
 
