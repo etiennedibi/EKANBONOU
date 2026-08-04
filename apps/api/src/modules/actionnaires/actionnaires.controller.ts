@@ -37,6 +37,9 @@ const INTERNES = [
   'direction_financiere',
   'secretariat_general',
   'commissaire_aux_comptes',
+  // Le trésorier gère les cotisations des mêmes personnes : il consulte le
+  // registre des membres (sans droit d'écriture sur les actions).
+  'tresorier',
 ] as const;
 
 @Controller('v1/actionnaires')
