@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { CotisationsService } from './cotisations.service';
 import { Roles, Utilisateur, type UtilisateurConnecte } from '../../common/auth';
@@ -54,6 +55,15 @@ const operationCaisseSchema = z.object({
 export class CotisationsController {
   constructor(private readonly service: CotisationsService) {}
 
+  private csv(res: Response, contenu: string, nom: string): void {
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${nom}"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(contenu);
+  }
+
   @Roles(...CONSULTATION)
   @Get('tableau-bord')
   async tableauBord() {
@@ -95,6 +105,18 @@ export class CotisationsController {
     );
   }
 
+  /** État des cotisations en CSV (Excel), mêmes filtres que la liste. */
+  @Roles(...CONSULTATION)
+  @Get('situations/export')
+  async exporterSituations(
+    @Res() res: Response,
+    @Query('filtre') filtre?: string,
+    @Query('recherche') recherche?: string,
+  ): Promise<void> {
+    const csv = await this.service.situationsCsv(filtre, recherche?.trim() || undefined);
+    this.csv(res, csv, 'etat-cotisations.csv');
+  }
+
   /** Situations de cotisation, avec filtre (a_jour / en_retard / en_avance). */
   @Roles(...CONSULTATION)
   @Get('situations')
@@ -115,6 +137,14 @@ export class CotisationsController {
   @Get('caisse')
   async caisse(@Query('sens') sens?: string) {
     return reponse('Journal de caisse.', await this.service.caisse(sens));
+  }
+
+  /** Journal de caisse en CSV (Excel). */
+  @Roles(...CONSULTATION)
+  @Get('caisse/export')
+  async exporterCaisse(@Res() res: Response, @Query('sens') sens?: string): Promise<void> {
+    const csv = await this.service.caisseCsv(sens);
+    this.csv(res, csv, 'journal-caisse.csv');
   }
 
   /** Opération de caisse manuelle (dépense, don…). */

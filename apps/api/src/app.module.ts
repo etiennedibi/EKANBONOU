@@ -16,6 +16,7 @@ import { PiecesService } from './modules/documents/pieces.service';
 import { StockageService } from './modules/documents/stockage.service';
 import { AssembleePdfService } from './modules/documents/assemblee-pdf.service';
 import { CarteService } from './modules/documents/carte.service';
+import { RecuService } from './modules/documents/recu.service';
 import {
   AssembleesController,
   ResolutionsController,
@@ -55,6 +56,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     AssembleesService,
     AssembleePdfService,
     CarteService,
+    RecuService,
     DividendesService,
     CotisationsService,
     // Authentification puis autorisation : appliquées à TOUTES les routes.

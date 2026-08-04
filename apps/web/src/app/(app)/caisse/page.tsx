@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, fcfa, dateFr, ErreurApi } from '@/lib/api';
+import { api, fcfa, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
 
 interface Operation {
@@ -223,7 +223,7 @@ export default function PageCaisse() {
         </form>
       )}
 
-      <div className="flex gap-1">
+      <div className="flex items-center gap-1">
         {FILTRES.map((f) => (
           <button
             key={f.valeur}
@@ -235,6 +235,17 @@ export default function PageCaisse() {
             {f.libelle}
           </button>
         ))}
+        <button
+          onClick={() =>
+            void telechargerPdf(
+              `/cotisations/caisse/export${filtre ? `?sens=${filtre}` : ''}`,
+              'journal-caisse.csv',
+            ).catch(() => setErreur('Export impossible.'))
+          }
+          className="ml-auto rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+        >
+          Exporter (Excel)
+        </button>
       </div>
 
       {chargement ? (

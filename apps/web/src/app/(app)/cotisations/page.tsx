@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { api, fcfa, nombre, ErreurApi } from '@/lib/api';
+import { api, fcfa, nombre, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
 
 interface Situation {
@@ -461,12 +461,25 @@ export default function PageCotisations() {
             </button>
           ))}
         </div>
+        <button
+          onClick={() => {
+            const p = new URLSearchParams();
+            if (filtre) p.set('filtre', filtre);
+            if (recherche.trim()) p.set('recherche', recherche.trim());
+            void telechargerPdf(`/cotisations/situations/export?${p.toString()}`, 'etat-cotisations.csv').catch(
+              () => setErreur('Export impossible.'),
+            );
+          }}
+          className="ml-auto shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+        >
+          Exporter (Excel)
+        </button>
         <input
           type="search"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
           placeholder="Rechercher un membre…"
-          className="ml-auto w-full max-w-xs rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-ekan-500 focus:ring-2 focus:ring-ekan-100"
+          className="w-full max-w-xs rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-ekan-500 focus:ring-2 focus:ring-ekan-100"
         />
       </div>
 

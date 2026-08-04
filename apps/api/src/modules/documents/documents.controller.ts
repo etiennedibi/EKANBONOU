@@ -16,6 +16,7 @@ import { DocumentsService } from './documents.service';
 import { PiecesService, TAILLE_MAX_OCTETS } from './pieces.service';
 import { AssembleePdfService } from './assemblee-pdf.service';
 import { CarteService } from './carte.service';
+import { RecuService } from './recu.service';
 import { reponse } from '../../common/reponse';
 import { ErreurMetier } from '../../common/erreurs';
 import { Roles, Utilisateur, type UtilisateurConnecte } from '../../common/auth';
@@ -55,6 +56,7 @@ export class DocumentsController {
     private readonly pieces: PiecesService,
     private readonly assembleePdf: AssembleePdfService,
     private readonly carteService: CarteService,
+    private readonly recuService: RecuService,
   ) {}
 
   private envoyer(res: Response, pdf: Buffer, nom: string, mime = 'application/pdf'): void {
@@ -133,6 +135,21 @@ export class DocumentsController {
     }
     const pdf = await this.carteService.carte(actionnaireId, u);
     this.envoyer(res, pdf, 'carte-actionnaire.pdf');
+  }
+
+  /**
+   * Reçu de paiement de cotisation.
+   * Un membre peut obtenir ses propres reçus ; les profils internes ceux de
+   * n'importe quel membre. Le cloisonnement est vérifié dans le service.
+   */
+  @Get('recu/:paiementId')
+  async recu(
+    @Param('paiementId') id: string,
+    @Utilisateur() u: UtilisateurConnecte,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdf = await this.recuService.recu(uuid.parse(id), u);
+    this.envoyer(res, pdf, 'recu-cotisation.pdf');
   }
 
   // --- Documents d'assemblée -------------------------------------------------

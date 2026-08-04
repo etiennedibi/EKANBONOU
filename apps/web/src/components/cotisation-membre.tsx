@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api, fcfa, dateFr } from '@/lib/api';
+import { api, fcfa, dateFr, telechargerPdf } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
 
 interface Paiement {
@@ -87,11 +87,21 @@ export function CotisationMembre({ actionnaireId }: { actionnaireId: string }) {
       {paiementsActifs.length > 0 && (
         <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3">
           {paiementsActifs.map((p) => (
-            <li key={p.id} className="flex items-center justify-between text-xs text-slate-500">
-              <span>
+            <li key={p.id} className="flex items-center justify-between gap-2 text-xs text-slate-500">
+              <span className="min-w-0 truncate">
                 {dateFr(p.date_paiement)} · <span className="tabulaire">{p.numero_recu}</span>
               </span>
-              <span className="tabulaire text-slate-700">{fcfa(p.montant_fcfa)}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="tabulaire text-slate-700">{fcfa(p.montant_fcfa)}</span>
+                <button
+                  onClick={() =>
+                    void telechargerPdf(`/documents/recu/${p.id}`, `recu-${p.numero_recu}.pdf`).catch(() => {})
+                  }
+                  className="font-medium text-ekan-700 hover:underline"
+                >
+                  Reçu
+                </button>
+              </span>
             </li>
           ))}
         </ul>

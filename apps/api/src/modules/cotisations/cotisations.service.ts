@@ -331,6 +331,77 @@ export class CotisationsService {
     return rows[0];
   }
 
+  // --- Exports CSV -----------------------------------------------------------
+
+  /**
+   * Une cellule CSV. Séparateur « ; » (Excel francophone), guillemets doublés.
+   * Le BOM UTF-8 est ajouté à l'assemblage pour qu'Excel lise les accents.
+   */
+  private cellule(v: unknown): string {
+    const t = v === null || v === undefined ? '' : String(v);
+    return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  }
+
+  private assembler(entetes: string[], lignes: (string | number | null)[][]): string {
+    const corps = [entetes, ...lignes].map((l) => l.map((c) => this.cellule(c)).join(';')).join('\r\n');
+    return `﻿${corps}\r\n`;
+  }
+
+  /** État des cotisations en CSV, avec les mêmes filtres que la liste. */
+  async situationsCsv(filtre?: string, recherche?: string): Promise<string> {
+    const lignes = (await this.situations(filtre, recherche)) as unknown as Array<{
+      matricule: string;
+      nom: string | null;
+      prenoms: string | null;
+      raison_sociale: string | null;
+      categorie: string | null;
+      total_du_fcfa: string;
+      total_paye_fcfa: string;
+      solde_fcfa: string;
+      etat: string;
+    }>;
+    return this.assembler(
+      ['Matricule', 'Membre', 'Categorie', 'Du (FCFA)', 'Paye (FCFA)', 'Solde (FCFA)', 'Etat'],
+      lignes.map((l) => [
+        l.matricule,
+        l.raison_sociale ?? [l.nom, l.prenoms].filter(Boolean).join(' '),
+        l.categorie,
+        l.total_du_fcfa,
+        l.total_paye_fcfa,
+        l.solde_fcfa,
+        l.etat,
+      ]),
+    );
+  }
+
+  /** Journal de caisse en CSV. */
+  async caisseCsv(sens?: string): Promise<string> {
+    const { operations } = (await this.caisse(sens, 100000)) as unknown as {
+      operations: Array<{
+        numero: string;
+        date_operation: string;
+        sens: string;
+        categorie: string;
+        libelle: string;
+        montant_fcfa: string;
+        saisi_par: string | null;
+      }>;
+    };
+    return this.assembler(
+      ['Numero', 'Date', 'Sens', 'Nature', 'Libelle', 'Montant (FCFA)', 'Saisi par'],
+      operations.map((o) => [
+        o.numero,
+        // date_operation revient en Date de pg : on ne garde que le jour.
+        new Date(o.date_operation).toISOString().slice(0, 10),
+        o.sens === 'entree' ? 'Recette' : 'Depense',
+        o.categorie,
+        o.libelle,
+        o.montant_fcfa,
+        o.saisi_par,
+      ]),
+    );
+  }
+
   // --- Tableau de bord -------------------------------------------------------
 
   async tableauBord() {

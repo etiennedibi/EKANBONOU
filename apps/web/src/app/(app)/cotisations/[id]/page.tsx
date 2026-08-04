@@ -2,7 +2,7 @@
 
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api, fcfa, dateFr, ErreurApi } from '@/lib/api';
+import { api, fcfa, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
 
 interface Paiement {
@@ -227,7 +227,17 @@ export default function PageMembreCotisation({ params }: { params: Promise<{ id:
                         annulé
                       </span>
                     )}
-                    <span className="tabulaire ml-auto text-xs text-slate-400">{p.numero_recu}</span>
+                    <button
+                      onClick={() =>
+                        void telechargerPdf(`/documents/recu/${p.id}`, `recu-${p.numero_recu}.pdf`).catch((err) =>
+                          setErreur(err instanceof ErreurApi ? err.message : 'Reçu indisponible.'),
+                        )
+                      }
+                      className="ml-auto text-xs font-medium text-ekan-700 hover:underline"
+                    >
+                      Reçu PDF
+                    </button>
+                    <span className="tabulaire text-xs text-slate-400">{p.numero_recu}</span>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     {dateFr(p.date_paiement)}
