@@ -29,6 +29,11 @@ export const CODES_ERREUR = {
   TELEPHONE_DEJA_UTILISE: 'Ce numéro de téléphone est déjà rattaché à un autre actionnaire.',
   ACTIONNAIRE_DETIENT_ENCORE:
     'Cet actionnaire détient encore des actions : ses titres doivent d’abord être cédés.',
+
+  // Cotisations
+  MONTANT_INVALIDE: 'Le montant doit être un entier positif en FCFA.',
+  PAIEMENT_INTROUVABLE: 'Paiement introuvable.',
+  PAIEMENT_DEJA_ANNULE: 'Ce paiement a déjà été annulé.',
   ANOMALIE_INTROUVABLE: 'Anomalie introuvable.',
   ANOMALIE_DEJA_RESOLUE: 'Cette anomalie a déjà été résolue.',
   SOLDE_INSUFFISANT: 'L’actionnaire ne détient pas assez d’actions pour cette opération.',

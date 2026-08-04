@@ -17,6 +17,7 @@ export const ROLES = [
   'direction_financiere',
   'secretariat_general',
   'commissaire_aux_comptes',
+  'tresorier',
   'actionnaire',
 ] as const;
 
@@ -24,6 +25,17 @@ export type Role = (typeof ROLES)[number];
 
 /** Profils internes : MFA obligatoire, accès au back-office. */
 export const ROLES_INTERNES: readonly Role[] = ROLES.filter((r) => r !== 'actionnaire');
+
+/** Le trésorier reste rattaché à un profil interne pour l'authentification. */
+export const LIBELLES_ROLE: Record<Role, string> = {
+  admin_systeme: 'Administrateur système',
+  pdg: 'Président-Directeur Général',
+  direction_financiere: 'Direction Financière',
+  secretariat_general: 'Secrétariat Général',
+  commissaire_aux_comptes: 'Commissaire aux comptes',
+  tresorier: 'Trésorier',
+  actionnaire: 'Actionnaire',
+};
 
 /** Profils habilités à écrire sur le registre des titres. */
 export const ROLES_ECRITURE_REGISTRE: readonly Role[] = ['admin_systeme', 'secretariat_general'];

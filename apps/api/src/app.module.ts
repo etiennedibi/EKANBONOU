@@ -25,6 +25,8 @@ import { DividendesController } from './modules/dividendes/dividendes.controller
 import { DividendesService } from './modules/dividendes/dividendes.service';
 import { SanteController } from './modules/sante/sante.controller';
 import { PublicController } from './modules/public/public.controller';
+import { CotisationsController } from './modules/cotisations/cotisations.controller';
+import { CotisationsService } from './modules/cotisations/cotisations.service';
 import { JwtGuard, RolesGuard } from './common/auth';
 
 @Module({
@@ -32,6 +34,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
   controllers: [
     SanteController,
     PublicController,
+    CotisationsController,
     ActionnairesController,
     AnomaliesController,
     TableauBordController,
@@ -53,6 +56,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     AssembleePdfService,
     CarteService,
     DividendesService,
+    CotisationsService,
     // Authentification puis autorisation : appliquées à TOUTES les routes.
     // Une route s'ouvre explicitement avec @Public(), jamais par omission.
     { provide: APP_GUARD, useClass: JwtGuard },
