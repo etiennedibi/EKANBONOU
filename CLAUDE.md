@@ -2,7 +2,7 @@
 
 Chargé automatiquement par tout agent travaillant sur ce dépôt. Court et exact : il décrit ce qui **existe réellement**, pas ce qui est prévu.
 
-Dernière mise à jour : 2026-07-24
+Dernière mise à jour : 2026-08-04
 
 ---
 
@@ -24,7 +24,7 @@ Paramètres statutaires (statuts du 4 juillet, **Article 7**) :
 
 Objet du logiciel : registre des titres nominatifs, actionnaires, participations, dividendes, assemblées générales, documents et rapports légaux.
 
-Six profils : `admin_systeme`, `pdg`, `direction_financiere`, `secretariat_general`, `commissaire_aux_comptes`, `actionnaire`.
+Sept profils : `admin_systeme`, `pdg`, `direction_financiere`, `secretariat_general`, `commissaire_aux_comptes`, `tresorier` (volet association), `actionnaire`.
 
 > Le cahier des charges vise 10 000 actionnaires. Le registre réel en compte **472**. Dimensionner pour la cible, ne pas sur-optimiser pour elle.
 
@@ -39,10 +39,12 @@ Six profils : `admin_systeme`, `pdg`, `direction_financiere`, `secretariat_gener
 | Base Supabase `joxsmymuyyxiqpwspkyq` (eu-west-1) | 12 tables, RLS active et forcée |
 | Registre importé | 472 actionnaires, 480 souscriptions, 4 990/5 000 actions |
 | Anomalies tracées | 21, dont 9 bloquantes |
-| API NestJS `apps/api` | auth, actionnaires, anomalies, tableau de bord, santé |
+| API NestJS `apps/api` | auth, actionnaires, anomalies, opérations (maker/checker), assemblées, dividendes, documents (PDF), **cotisations + caisse**, tableau de bord, santé |
+| Frontend `apps/web` | Next.js, PWA — tous les écrans internes + espace actionnaire ; écrans **cotisations** et **caisse** |
+| Volet association | Les membres **sont** les actionnaires (matricule = n° de membre). Cotisations mensuelles (barème versionné), paiements, caisse append-only, reçu PDF, exports CSV. Rôle **`tresorier`** ajouté. |
 | Runner de migrations | `npm run db:migrate` |
 
-**Ce qui n'existe pas encore :** frontend `apps/web`, dividendes, assemblées générales, votes, notifications SMS/e-mail, génération documentaire, CI.
+**Ce qui n'existe pas encore :** notifications SMS/e-mail (aucun fournisseur), CI. Le montant mensuel de cotisation n'est **pas** paramétré en base (à fixer par le trésorier — aucun chiffre inventé).
 
 **Documents de conception** (`docs/01` à `docs/07`, 13 ADR) : produits par une passe automatisée **avant** lecture des documents réels de la société. Ils supposent le **Bénin**, plusieurs catégories d'actions et une libération partielle — **tous ces points sont faux**. À corriger avant réutilisation. Le schéma v0 correspondant est archivé dans `docs/reference/schema-genere-v0/` et ne doit pas être appliqué.
 
@@ -54,7 +56,7 @@ Six profils : `admin_systeme`, `pdg`, `direction_financiere`, `secretariat_gener
 |---|---|
 | Base | **Supabase** Postgres 17, projet `joxsmymuyyxiqpwspkyq`, région `eu-west-1` |
 | API métier | **NestJS 11** + `pg` (SQL direct, pas d'ORM) |
-| Frontend | **Next.js 15** + TypeScript + Tailwind + shadcn/ui, PWA *(à écrire)* |
+| Frontend | **Next.js** + TypeScript + Tailwind, PWA. BFF : le web appelle `/api/*`, jetons en cookies httpOnly |
 | Monorepo | **npm workspaces** — npm est le seul gestionnaire installé |
 | Migrations | SQL versionné + runner maison `scripts/migrate.mjs` |
 
@@ -128,7 +130,9 @@ docker run -d --name ekan-test -e POSTGRES_PASSWORD=test -p 55433:5432 postgres:
 - **10 actions sur 5 000 ne sont attribuées à personne.** Le quorum d'AG et le dividende par action se calculent sur le capital réellement souscrit : régulariser avant toute AG ou distribution.
 - **Noms ivoiriens : apostrophes fréquentes** (`N'GUESSAN`). Toujours passer par des requêtes paramétrées ; jamais de concaténation SQL.
 - **Recherche d'actionnaire** : `unaccent` des deux côtés de la comparaison, sinon « seraphine » ne trouve pas « Séraphine ».
-- **PowerShell** : `&&` et `??` n'existent pas ; `Out-File -Encoding utf8` écrit un BOM.
+- **PowerShell** : `&&` et `??` n'existent pas ; `Out-File -Encoding utf8` écrit un BOM. `Start-Process npm` échoue (« pas une application Win32 ») — lancer via `cmd.exe /c npm …`.
+- **Le script `web dev` écoute sur le port 3000**, souvent déjà pris par un autre projet Node local. Lancer alors le web sur un autre port : `npx next dev -p 3200`. Le BFF étant en même origine (`/api/*`), le port n'a aucune incidence CORS.
+- **Dates `date` de pg** reviennent en objet `Date` JS : les interpoler dans une chaîne donne « Mon Jul 20 2026 … ». Pour un texte propre, `to_char(col, 'YYYY-MM-DD')` en SQL, ou `new Date(v).toISOString().slice(0,10)`.
 
 ---
 
