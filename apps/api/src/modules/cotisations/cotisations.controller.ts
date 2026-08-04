@@ -42,6 +42,14 @@ const annulationSchema = z.object({
   motif: z.string().trim().min(5, 'Le motif de l’annulation est obligatoire.').max(500),
 });
 
+const operationCaisseSchema = z.object({
+  sens: z.enum(['entree', 'sortie']),
+  categorie: z.enum(['don', 'subvention', 'achat', 'frais', 'autre']),
+  montantFcfa: z.number().int().positive(),
+  dateOperation: dateIso,
+  libelle: z.string().trim().min(3, 'Un libellé est requis.').max(200),
+});
+
 @Controller('v1/cotisations')
 export class CotisationsController {
   constructor(private readonly service: CotisationsService) {}
@@ -100,6 +108,21 @@ export class CotisationsController {
   async membre(@Param('actionnaireId') id: string, @Utilisateur() u: UtilisateurConnecte) {
     const s = await this.service.situationMembre(uuid.parse(id), u);
     return reponse('Situation de cotisation.', { situation: s });
+  }
+
+  /** Journal de caisse et solde. */
+  @Roles(...CONSULTATION)
+  @Get('caisse')
+  async caisse(@Query('sens') sens?: string) {
+    return reponse('Journal de caisse.', await this.service.caisse(sens));
+  }
+
+  /** Opération de caisse manuelle (dépense, don…). */
+  @Roles(...ECRITURE)
+  @Post('caisse')
+  async saisirCaisse(@Body() body: unknown, @Utilisateur() u: UtilisateurConnecte) {
+    const o = await this.service.enregistrerOperationCaisse(operationCaisseSchema.parse(body), u);
+    return reponse(`Opération ${o?.numero} enregistrée.`, { operation: o });
   }
 
   @Roles(...ECRITURE)

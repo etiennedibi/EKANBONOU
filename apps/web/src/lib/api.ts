@@ -15,6 +15,7 @@ export type Role =
   | 'direction_financiere'
   | 'secretariat_general'
   | 'commissaire_aux_comptes'
+  | 'tresorier'
   | 'actionnaire';
 
 export interface Utilisateur {
@@ -139,6 +140,7 @@ export const LIBELLE_ROLE: Record<Role, string> = {
   direction_financiere: 'Direction Financière',
   secretariat_general: 'Secrétariat Général',
   commissaire_aux_comptes: 'Commissaire aux comptes',
+  tresorier: 'Trésorier',
   actionnaire: 'Actionnaire',
 };
 

@@ -4,6 +4,7 @@ import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, pourcentage, dateFr, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
 import { PiecesJustificatives } from '@/components/pieces-justificatives';
+import { CotisationMembre } from '@/components/cotisation-membre';
 import { HistoriqueActionnaire } from '@/components/historique-actionnaire';
 import { FormulaireActionnaire } from '@/components/formulaire-actionnaire';
 import { useSession } from '@/lib/session-context';
@@ -216,6 +217,8 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
           </p>
         )}
       </section>
+
+      <CotisationMembre actionnaireId={f.id} />
 
       <PiecesJustificatives actionnaireId={f.id} />
 

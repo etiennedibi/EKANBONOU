@@ -210,6 +210,25 @@ describe('Caisse', () => {
     const { rows: apres } = await client.query<{ s: string }>('select solde_fcfa::text as s from v_caisse');
     assert.equal(Number(avant[0]!.s) - Number(apres[0]!.s), 4_000);
   });
+
+  it('numérote chaque opération au format CAI-AAAA-000000', async () => {
+    const { rows } = await client.query<{ numero: string }>(
+      `insert into operations_caisse (sens, categorie, montant_fcfa, date_operation, libelle)
+       values ('entree', 'don', 10000, '2026-06-15', 'Don anonyme') returning numero`,
+    );
+    assert.match(rows[0]!.numero, /^CAI-\d{4}-\d{6}$/);
+  });
+
+  it('refuse un montant nul en caisse', async () => {
+    await refuse(
+      () =>
+        client.query(
+          `insert into operations_caisse (sens, categorie, montant_fcfa, date_operation, libelle)
+           values ('sortie', 'frais', 0, '2026-06-15', 'Rien')`,
+        ),
+      'operations_caisse_montant_fcfa_check',
+    );
+  });
 });
 
 describe('Annulation d’un paiement', () => {

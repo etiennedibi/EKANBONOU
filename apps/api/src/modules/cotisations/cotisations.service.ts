@@ -270,6 +270,67 @@ export class CotisationsService {
     });
   }
 
+  // --- Caisse ----------------------------------------------------------------
+
+  /** Journal de caisse : opérations récentes et totaux. */
+  async caisse(sens?: string, limite = 200) {
+    const clauses: string[] = ['1=1'];
+    const params: unknown[] = [];
+    if (sens === 'entree' || sens === 'sortie') {
+      params.push(sens);
+      clauses.push(`o.sens = $${params.length}`);
+    }
+    params.push(Math.min(Math.max(limite, 1), 1000));
+
+    const operations = await this.db.query(
+      `select o.id, o.numero, o.sens, o.categorie, o.montant_fcfa, o.date_operation,
+              o.libelle, o.paiement_cotisation_id, o.contre_passation_de,
+              u.nom_complet as saisi_par
+         from operations_caisse o
+         left join utilisateurs u on u.id = o.saisi_par
+        where ${clauses.join(' and ')}
+        order by o.date_operation desc, o.created_at desc
+        limit $${params.length}`,
+      params,
+    );
+    const totaux = await this.db.queryUn('select * from v_caisse');
+    return { operations, totaux };
+  }
+
+  /**
+   * Opération de caisse saisie à la main : dépense (achat, frais) ou recette
+   * hors cotisation (don, subvention). La catégorie « cotisation » est réservée
+   * aux paiements, qui seuls maintiennent le lien avec le membre et son reçu.
+   */
+  async enregistrerOperationCaisse(
+    saisie: {
+      sens: 'entree' | 'sortie';
+      categorie: string;
+      montantFcfa: number;
+      dateOperation: string;
+      libelle: string;
+    },
+    par: UtilisateurConnecte,
+  ) {
+    if (!Number.isInteger(saisie.montantFcfa) || saisie.montantFcfa <= 0) {
+      throw new ErreurMetier('MONTANT_INVALIDE', 422);
+    }
+    if (saisie.categorie === 'cotisation') {
+      throw new ErreurMetier('CATEGORIE_RESERVEE', 422);
+    }
+    const rows = await this.db.query<{ id: string; numero: string }>(
+      `insert into operations_caisse (sens, categorie, montant_fcfa, date_operation, libelle, saisi_par)
+       values ($1, $2, $3, $4, $5, $6) returning id, numero`,
+      [saisie.sens, saisie.categorie, saisie.montantFcfa, saisie.dateOperation, saisie.libelle, par.id],
+    );
+    await this.journaliser(this.db, par, 'caisse.operation', rows[0]!.id, {
+      numero: rows[0]!.numero,
+      sens: saisie.sens,
+      montant: saisie.montantFcfa,
+    });
+    return rows[0];
+  }
+
   // --- Tableau de bord -------------------------------------------------------
 
   async tableauBord() {
