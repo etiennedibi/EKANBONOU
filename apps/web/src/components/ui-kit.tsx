@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 /**
  * Briques d'interface communes, alignées sur les maquettes : tuiles de
@@ -184,6 +184,183 @@ export function Donut({
         <span className="tabulaire text-2xl font-bold text-slate-900">{libelle}</span>
         {sousLibelle && <span className="mt-0.5 text-xs text-slate-400">{sousLibelle}</span>}
       </div>
+    </div>
+  );
+}
+
+const MOIS_COURT = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+
+/**
+ * Courbe d'aire en SVG pur (sans dépendance). `points` : une valeur par mois
+ * (mois au format « AAAA-MM »). L'axe vertical s'adapte au maximum.
+ */
+export function Courbe({ points }: { points: { mois: string; valeur: number }[] }) {
+  const W = 560;
+  const H = 200;
+  const padL = 6;
+  const padR = 6;
+  const padT = 14;
+  const padB = 26;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+  const n = points.length;
+  const max = Math.max(1, ...points.map((p) => p.valeur));
+
+  const x = (i: number) => padL + (n <= 1 ? innerW / 2 : (i / (n - 1)) * innerW);
+  const y = (v: number) => padT + innerH - (v / max) * innerH;
+
+  const coords = points.map((p, i) => [x(i), y(p.valeur)] as const);
+  const ligne = coords.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join(' ');
+  const aire =
+    n > 0
+      ? `${ligne} L${x(n - 1).toFixed(1)},${(padT + innerH).toFixed(1)} L${x(0).toFixed(1)},${(padT + innerH).toFixed(1)} Z`
+      : '';
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full text-ekan-500" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="grad-courbe" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* Lignes de repère horizontales */}
+      {[0, 0.5, 1].map((f) => (
+        <line
+          key={f}
+          x1={padL}
+          x2={W - padR}
+          y1={padT + innerH * f}
+          y2={padT + innerH * f}
+          className="text-slate-100"
+          stroke="currentColor"
+          strokeWidth={1}
+        />
+      ))}
+      {aire && <path d={aire} fill="url(#grad-courbe)" />}
+      {aire && <path d={ligne} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" />}
+      {coords.map(([px, py], i) => (
+        <circle key={i} cx={px} cy={py} r={3} fill="currentColor">
+          <title>{points[i]!.valeur.toLocaleString('fr-FR')} FCFA</title>
+        </circle>
+      ))}
+      {points.map((p, i) => (
+        <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-slate-400 text-[10px]">
+          {MOIS_COURT[Number(p.mois.slice(5, 7)) - 1]}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+/** Pagination numérotée, page active en couleur primaire. */
+export function Pagination({
+  page,
+  pages,
+  onChange,
+}: {
+  page: number;
+  pages: number;
+  onChange: (p: number) => void;
+}) {
+  if (pages <= 1) return null;
+
+  const set = new Set<number>(
+    [1, pages, page, page - 1, page + 1].filter((p) => p >= 1 && p <= pages),
+  );
+  const nums: (number | '…')[] = [];
+  let prev = 0;
+  for (const p of Array.from(set).sort((a, b) => a - b)) {
+    if (prev && p - prev > 1) nums.push('…');
+    nums.push(p);
+    prev = p;
+  }
+
+  const btn = 'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-medium transition';
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        disabled={page <= 1}
+        onClick={() => onChange(page - 1)}
+        className={`${btn} text-slate-500 hover:bg-slate-100 disabled:opacity-40`}
+      >
+        ‹
+      </button>
+      {nums.map((p, i) =>
+        p === '…' ? (
+          <span key={`e${i}`} className="px-1 text-slate-400">
+            …
+          </span>
+        ) : (
+          <button
+            key={p}
+            onClick={() => onChange(p)}
+            className={`${btn} ${p === page ? 'bg-ekan-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+          >
+            {p}
+          </button>
+        ),
+      )}
+      <button
+        disabled={page >= pages}
+        onClick={() => onChange(page + 1)}
+        className={`${btn} text-slate-500 hover:bg-slate-100 disabled:opacity-40`}
+      >
+        ›
+      </button>
+    </div>
+  );
+}
+
+/** Menu contextuel « ⋮ » d'actions par ligne. */
+export function MenuActions({
+  items,
+}: {
+  items: { label: string; href?: string; onClick?: () => void; danger?: boolean }[];
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const classe = (danger?: boolean) =>
+    `block w-full px-4 py-2 text-left text-sm transition hover:bg-slate-50 ${
+      danger ? 'text-red-600' : 'text-slate-700'
+    }`;
+  return (
+    <div className="relative inline-block text-left">
+      <button
+        onClick={() => setOuvert((v) => !v)}
+        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+        aria-label="Actions"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+          <circle cx="12" cy="5" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="12" cy="19" r="1.6" />
+        </svg>
+      </button>
+      {ouvert && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOuvert(false)} />
+          <div className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-xl border border-slate-100 bg-white py-1 shadow-lg">
+            {items.map((it, i) =>
+              it.href ? (
+                <Link key={i} href={it.href} className={classe(it.danger)} onClick={() => setOuvert(false)}>
+                  {it.label}
+                </Link>
+              ) : (
+                <button
+                  key={i}
+                  onClick={() => {
+                    setOuvert(false);
+                    it.onClick?.();
+                  }}
+                  className={classe(it.danger)}
+                >
+                  {it.label}
+                </button>
+              ),
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

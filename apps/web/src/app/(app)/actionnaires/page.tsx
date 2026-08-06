@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { api, fcfa, nombre, pourcentage, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
 import { FormulaireActionnaire } from '@/components/formulaire-actionnaire';
 import { useSession } from '@/lib/session-context';
-import { EntetePage, Pastille } from '@/components/ui-kit';
+import { EntetePage, Pastille, Pagination, MenuActions } from '@/components/ui-kit';
 
 interface Ligne {
   id: string;
@@ -158,6 +158,7 @@ export default function PageActionnaires() {
                 <th className="px-4 py-2.5 text-right font-medium">Actions</th>
                 <th className="hidden px-4 py-2.5 text-right font-medium sm:table-cell">Valeur</th>
                 <th className="px-4 py-2.5 text-right font-medium">Part</th>
+                <th className="w-10 px-2 py-2.5" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -184,6 +185,14 @@ export default function PageActionnaires() {
                     <td className="tabulaire px-4 py-2.5 text-right font-medium text-slate-900">
                       {pourcentage(a.pourcentage_capital)}
                     </td>
+                    <td className="px-2 py-2.5 text-right">
+                      <MenuActions
+                        items={[
+                          { label: 'Ouvrir la fiche', href: `/actionnaires/${a.id}` },
+                          { label: 'Cotisation', href: `/cotisations/${a.id}` },
+                        ]}
+                      />
+                    </td>
                   </tr>
                 );
               })}
@@ -198,24 +207,11 @@ export default function PageActionnaires() {
       </div>
 
       {donnees && donnees.pagination.pages > 1 && (
-        <div className="flex items-center justify-between text-sm">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 transition hover:bg-slate-50 disabled:opacity-40"
-          >
-            Précédent
-          </button>
-          <span className="tabulaire text-slate-500">
+        <div className="flex items-center justify-between">
+          <span className="tabulaire text-sm text-slate-500">
             Page {page} sur {donnees.pagination.pages}
           </span>
-          <button
-            onClick={() => setPage((p) => Math.min(donnees.pagination.pages, p + 1))}
-            disabled={page >= donnees.pagination.pages}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 transition hover:bg-slate-50 disabled:opacity-40"
-          >
-            Suivant
-          </button>
+          <Pagination page={page} pages={donnees.pagination.pages} onChange={setPage} />
         </div>
       )}
     </div>

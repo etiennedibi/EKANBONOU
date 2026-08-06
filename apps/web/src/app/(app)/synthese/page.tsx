@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, fcfa, nombre } from '@/lib/api';
-import { Carte, EnteteCarte, EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
+import { Carte, EnteteCarte, EntetePage, TuileStat, Courbe, IconeUI } from '@/components/ui-kit';
 
 interface Synthese {
   membres: { total_membres: number; membres_a_jour: number; membres_en_retard: number };
@@ -36,14 +36,22 @@ function Ligne({ libelle, valeur, ton }: { libelle: string; valeur: string; ton?
   );
 }
 
+interface Evolution {
+  points: { mois: string; recettes_fcfa: string; depenses_fcfa: string }[];
+}
+
 export default function PageSynthese() {
   const [s, setS] = useState<Synthese | null>(null);
+  const [evo, setEvo] = useState<Evolution['points'] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
     api<Synthese>('/association/synthese')
       .then(setS)
       .catch((e: Error) => setErreur(e.message));
+    api<Evolution>('/association/evolution')
+      .then((r) => setEvo(r.points))
+      .catch(() => setEvo(null));
   }, []);
 
   if (erreur) return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{erreur}</p>;
@@ -91,6 +99,19 @@ export default function PageSynthese() {
           <TuileStat titre="Prêts en cours" valeur={nombre(s.prets.prets_en_cours)} icone={IconeUI.pret} ton="amber" />
         )}
       </div>
+
+      {/* Évolution de la trésorerie */}
+      {evo && (
+        <Carte className="mt-6 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900">Évolution de la trésorerie</h2>
+            <span className="text-xs text-slate-400">6 derniers mois · recettes de caisse</span>
+          </div>
+          <div className="mt-4">
+            <Courbe points={evo.map((p) => ({ mois: p.mois, valeur: Number(p.recettes_fcfa) }))} />
+          </div>
+        </Carte>
+      )}
 
       {/* Détails par domaine */}
       <div className="mt-6 grid gap-4 lg:grid-cols-3">

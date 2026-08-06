@@ -2,6 +2,7 @@ import { Controller, Get } from '@nestjs/common';
 import { CotisationsService } from '../cotisations/cotisations.service';
 import { PretsService } from '../prets/prets.service';
 import { SolidariteService } from '../solidarite/solidarite.service';
+import { DatabaseService } from '../../database/database.service';
 import { Roles } from '../../common/auth';
 import { reponse } from '../../common/reponse';
 
@@ -17,7 +18,27 @@ export class AssociationController {
     private readonly cotisations: CotisationsService,
     private readonly prets: PretsService,
     private readonly solidarite: SolidariteService,
+    private readonly db: DatabaseService,
   ) {}
+
+  /**
+   * Évolution mensuelle de la trésorerie sur les 6 derniers mois (recettes et
+   * dépenses de caisse), pour la courbe du tableau de bord.
+   */
+  @Get('evolution')
+  async evolution() {
+    const points = await this.db.query(
+      `select to_char(g.mois, 'YYYY-MM') as mois,
+              coalesce((select sum(montant_fcfa) from operations_caisse o
+                         where o.sens = 'entree' and date_trunc('month', o.date_operation) = g.mois), 0) as recettes_fcfa,
+              coalesce((select sum(montant_fcfa) from operations_caisse o
+                         where o.sens = 'sortie' and date_trunc('month', o.date_operation) = g.mois), 0) as depenses_fcfa
+         from generate_series(date_trunc('month', current_date) - interval '5 month',
+                              date_trunc('month', current_date), interval '1 month') as g(mois)
+        order by g.mois`,
+    );
+    return reponse('Évolution de la trésorerie.', { points });
+  }
 
   @Get('synthese')
   async synthese() {
