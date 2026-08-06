@@ -221,6 +221,44 @@ export default function PageTableauBord() {
         </div>
       )}
 
+      {/* Détails association */}
+      {asso && (
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          <Carte>
+            <EnteteCarte titre="Cotisations" lien="/cotisations" libelleLien="Ouvrir" />
+            <div className="px-5 pb-4 pt-2">
+              <Ligne libelle="Encaissées" valeur={fcfa(asso.cotisations.total_encaisse_fcfa)} ton="vert" />
+              <Ligne libelle="Impayées (arriérés)" valeur={fcfa(asso.cotisations.total_impaye_fcfa)} ton="rouge" />
+              <Ligne libelle="Membres à jour" valeur={nombre(asso.membres.membres_a_jour)} />
+            </div>
+          </Carte>
+
+          {asso.prets && (
+            <Carte>
+              <EnteteCarte titre="Prêts" lien="/prets" libelleLien="Ouvrir" />
+              <div className="px-5 pb-4 pt-2">
+                <Ligne libelle="Total accordé" valeur={fcfa(asso.prets.total_accorde_fcfa)} />
+                <Ligne libelle="À recouvrer" valeur={fcfa(asso.prets.total_a_recouvrer_fcfa)} ton="rouge" />
+                <Ligne libelle="Demandes à instruire" valeur={nombre(asso.prets.demandes)} />
+                <Ligne libelle="Échéances sous 30 j" valeur={nombre(asso.prets.echeances_a_venir_30j)} />
+              </div>
+            </Carte>
+          )}
+
+          {asso.solidarite && (
+            <Carte>
+              <EnteteCarte titre="Fonds de solidarité" lien="/solidarite" libelleLien="Ouvrir" />
+              <div className="px-5 pb-4 pt-2">
+                <Ligne libelle="Aides versées" valeur={fcfa(asso.solidarite.total_aides_fcfa)} />
+                <Ligne libelle="Bénéficiaires" valeur={nombre(asso.solidarite.beneficiaires)} />
+                <Ligne libelle="Aides à instruire" valeur={nombre(asso.solidarite.aides_en_attente)} />
+                <Ligne libelle="Contributions en retard" valeur={nombre(asso.solidarite.membres_en_retard)} ton="rouge" />
+              </div>
+            </Carte>
+          )}
+        </div>
+      )}
+
       {/* Concentration + top 10 (société) */}
       {soc && (
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
@@ -296,43 +334,6 @@ export default function PageTableauBord() {
         </div>
       )}
 
-      {/* Détails association */}
-      {asso && (
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          <Carte>
-            <EnteteCarte titre="Cotisations" lien="/cotisations" libelleLien="Ouvrir" />
-            <div className="px-5 pb-4 pt-2">
-              <Ligne libelle="Encaissées" valeur={fcfa(asso.cotisations.total_encaisse_fcfa)} ton="vert" />
-              <Ligne libelle="Impayées (arriérés)" valeur={fcfa(asso.cotisations.total_impaye_fcfa)} ton="rouge" />
-              <Ligne libelle="Membres à jour" valeur={nombre(asso.membres.membres_a_jour)} />
-            </div>
-          </Carte>
-
-          {asso.prets && (
-            <Carte>
-              <EnteteCarte titre="Prêts" lien="/prets" libelleLien="Ouvrir" />
-              <div className="px-5 pb-4 pt-2">
-                <Ligne libelle="Total accordé" valeur={fcfa(asso.prets.total_accorde_fcfa)} />
-                <Ligne libelle="À recouvrer" valeur={fcfa(asso.prets.total_a_recouvrer_fcfa)} ton="rouge" />
-                <Ligne libelle="Demandes à instruire" valeur={nombre(asso.prets.demandes)} />
-                <Ligne libelle="Échéances sous 30 j" valeur={nombre(asso.prets.echeances_a_venir_30j)} />
-              </div>
-            </Carte>
-          )}
-
-          {asso.solidarite && (
-            <Carte>
-              <EnteteCarte titre="Fonds de solidarité" lien="/solidarite" libelleLien="Ouvrir" />
-              <div className="px-5 pb-4 pt-2">
-                <Ligne libelle="Aides versées" valeur={fcfa(asso.solidarite.total_aides_fcfa)} />
-                <Ligne libelle="Bénéficiaires" valeur={nombre(asso.solidarite.beneficiaires)} />
-                <Ligne libelle="Aides à instruire" valeur={nombre(asso.solidarite.aides_en_attente)} />
-                <Ligne libelle="Contributions en retard" valeur={nombre(asso.solidarite.membres_en_retard)} ton="rouge" />
-              </div>
-            </Carte>
-          )}
-        </div>
-      )}
     </div>
   );
 }
