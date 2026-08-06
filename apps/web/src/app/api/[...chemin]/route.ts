@@ -40,6 +40,41 @@ interface ReponseJetons {
   [k: string]: unknown;
 }
 
+/**
+ * Rafraîchissement à vol unique (« single-flight »).
+ *
+ * Le jeton de rafraîchissement est à usage unique : sa réutilisation est traitée
+ * comme un vol et révoque toute la session. Or une page qui lance plusieurs
+ * requêtes en parallèle avec un jeton d'accès expiré ferait, sans coordination,
+ * autant d'appels de rafraîchissement concurrents avec le MÊME jeton — le
+ * premier le fait tourner, les suivants présentent un jeton déjà consommé et
+ * tuent la session. On mémorise donc le rafraîchissement en cours par jeton :
+ * les requêtes concurrentes partagent le même appel et les mêmes nouveaux
+ * jetons. Le processus Node étant unique, une Map en mémoire suffit.
+ */
+const refreshEnVol = new Map<string, Promise<ReponseJetons | null>>();
+
+async function rafraichirUnique(refresh: string): Promise<ReponseJetons | null> {
+  const existant = refreshEnVol.get(refresh);
+  if (existant) return existant;
+
+  const promesse = (async (): Promise<ReponseJetons | null> => {
+    const r = await fetch(`${API}/auth/rafraichir`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: refresh }),
+      cache: 'no-store',
+    });
+    return r.ok ? ((await r.json()) as ReponseJetons) : null;
+  })();
+
+  refreshEnVol.set(refresh, promesse);
+  // On garde l'entrée un court instant après résolution, le temps que les
+  // requêtes concurrentes déjà parties la réutilisent, puis on nettoie.
+  void promesse.finally(() => setTimeout(() => refreshEnVol.delete(refresh), 2000));
+  return promesse;
+}
+
 /** Appelle l'API NestJS avec le jeton d'accès courant. */
 async function appeler(
   chemin: string,
@@ -127,15 +162,9 @@ async function traiter(req: NextRequest, chemin: string[]): Promise<NextResponse
   let nouveauxJetons: ReponseJetons | null = null;
 
   if (expiree && refresh && route !== 'auth/rafraichir') {
-    const r = await fetch(`${API}/auth/rafraichir`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken: refresh }),
-      cache: 'no-store',
-    });
+    nouveauxJetons = await rafraichirUnique(refresh);
 
-    if (r.ok) {
-      nouveauxJetons = (await r.json()) as ReponseJetons;
+    if (nouveauxJetons?.accessToken) {
       res = await appeler(route, req, nouveauxJetons.accessToken, corps, typeContenu);
       donnees = (await res.json().catch(() => ({}))) as ReponseJetons;
     } else {

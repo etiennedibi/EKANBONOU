@@ -49,6 +49,16 @@ export async function api<T>(chemin: string, init: RequestInit = {}): Promise<T>
 
   if (!res.ok) {
     const e = (corps as { error?: { code: string; message: string; details?: unknown } }).error;
+    // Session expirée ou invalide : plutôt que de laisser planter la page,
+    // on renvoie vers la connexion (sauf si on y est déjà, pour éviter une
+    // boucle de rechargement).
+    if (
+      res.status === 401 &&
+      typeof window !== 'undefined' &&
+      window.location.pathname !== '/connexion'
+    ) {
+      window.location.assign('/connexion');
+    }
     throw new ErreurApi(
       e?.code ?? 'ERREUR_INCONNUE',
       e?.message ?? 'Le service est momentanément indisponible.',
