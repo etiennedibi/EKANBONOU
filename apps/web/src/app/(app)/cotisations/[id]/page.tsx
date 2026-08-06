@@ -123,7 +123,7 @@ export default function PageMembreCotisation({ params }: { params: Promise<{ id:
       </Link>
 
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">{nom(s)}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{nom(s)}</h1>
         <p className="tabulaire mt-1 text-sm text-slate-500">
           {s.matricule} · {s.categorie ?? '—'}
         </p>

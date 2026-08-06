@@ -118,7 +118,7 @@ export default function PageFicheActionnaire({ params }: { params: Promise<{ id:
           <Link href="/actionnaires" className="text-sm text-slate-500 hover:underline">
             ← Actionnaires
           </Link>
-          <h1 className="mt-1 text-lg font-semibold text-slate-900">{nomComplet(f)}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{nomComplet(f)}</h1>
           <p className="tabulaire text-sm text-slate-500">
             {f.numero}
             {f.matricule ? ` · matricule ${f.matricule}` : ''}

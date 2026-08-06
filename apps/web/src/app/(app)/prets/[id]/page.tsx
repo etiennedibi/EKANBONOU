@@ -134,7 +134,7 @@ export default function PageDetailPret({ params }: { params: Promise<{ id: strin
 
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="tabulaire text-lg font-semibold text-slate-900">{p.numero}</h1>
+          <h1 className="tabulaire text-2xl font-bold tracking-tight text-slate-900">{p.numero}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {nom(p)} · <span className="tabulaire">{p.matricule}</span>
             {p.objet && <> · {p.objet}</>}
