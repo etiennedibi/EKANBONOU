@@ -110,7 +110,7 @@ export default function PageDividendes() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-lg font-semibold text-slate-900">Dividendes</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dividendes</h1>
         {peutCreer && (
           <button
             onClick={() => setCreation((x) => !x)}

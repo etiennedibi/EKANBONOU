@@ -125,7 +125,7 @@ export default function PageCoordonnees() {
         <Link href="/actionnaires" className="text-sm text-slate-500 hover:underline">
           ← Actionnaires
         </Link>
-        <h1 className="mt-1 text-lg font-semibold text-slate-900">Coordonnées des actionnaires</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Coordonnées des actionnaires</h1>
         <p className="text-sm text-slate-500">
           Suivi de la complétude et import en masse. Sans coordonnées, aucune convocation ni aucun
           paiement de dividende n’est possible.

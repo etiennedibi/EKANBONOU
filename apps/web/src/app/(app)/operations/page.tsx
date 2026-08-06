@@ -257,7 +257,7 @@ export default function PageOperations() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Mouvements de titres</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Mouvements de titres</h1>
           <p className="mt-1 text-sm text-slate-500">
             Toute écriture au registre est saisie par une personne, puis validée par une autre.
           </p>

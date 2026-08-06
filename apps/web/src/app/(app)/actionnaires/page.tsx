@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { api, fcfa, nombre, pourcentage, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
 import { FormulaireActionnaire } from '@/components/formulaire-actionnaire';
 import { useSession } from '@/lib/session-context';
+import { EntetePage } from '@/components/ui-kit';
 
 interface Ligne {
   id: string;
@@ -63,51 +64,47 @@ export default function PageActionnaires() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">Actionnaires</h1>
-          {donnees && (
-            <span className="tabulaire text-sm text-slate-500">
-              {nombre(donnees.pagination.total)} inscrit(s)
-            </span>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={async () => {
-              setErreurExport(null);
-              setExportEnCours(true);
-              try {
-                await telechargerPdf('/documents/registre', 'registre-actionnaires.pdf');
-              } catch (e) {
-                setErreurExport(e instanceof ErreurApi ? e.message : 'Export impossible.');
-              } finally {
-                setExportEnCours(false);
-              }
-            }}
-            disabled={exportEnCours}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
-          >
-            {exportEnCours ? 'Génération…' : 'Registre (PDF)'}
-          </button>
-          {peutCreer && (
-            <>
-              <Link
-                href="/coordonnees"
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                Coordonnées & import
-              </Link>
-              <button
-                onClick={() => setCreation((v) => !v)}
-                className="rounded-lg bg-ekan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-ekan-700"
-              >
-                {creation ? 'Fermer' : 'Nouvel actionnaire'}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+      <EntetePage
+        titre="Actionnaires"
+        fil={donnees ? ['Registre', `${nombre(donnees.pagination.total)} inscrits`] : ['Registre']}
+        actions={
+          <>
+            <button
+              onClick={async () => {
+                setErreurExport(null);
+                setExportEnCours(true);
+                try {
+                  await telechargerPdf('/documents/registre', 'registre-actionnaires.pdf');
+                } catch (e) {
+                  setErreurExport(e instanceof ErreurApi ? e.message : 'Export impossible.');
+                } finally {
+                  setExportEnCours(false);
+                }
+              }}
+              disabled={exportEnCours}
+              className="rounded-full border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              {exportEnCours ? 'Génération…' : 'Registre (PDF)'}
+            </button>
+            {peutCreer && (
+              <>
+                <Link
+                  href="/coordonnees"
+                  className="rounded-full border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Coordonnées & import
+                </Link>
+                <button
+                  onClick={() => setCreation((v) => !v)}
+                  className="rounded-full bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700"
+                >
+                  {creation ? 'Fermer' : 'Nouvel actionnaire'}
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {erreurExport && (
         <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700">{erreurExport}</p>

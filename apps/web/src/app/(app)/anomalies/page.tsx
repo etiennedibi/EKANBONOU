@@ -91,7 +91,7 @@ export default function PageAnomalies() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">Anomalies du registre</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Anomalies du registre</h1>
         <p className="mt-1 text-sm text-slate-500">
           Relevées lors de la reprise du registre initial. Aucune donnée n’a été corrigée
           automatiquement : chaque anomalie doit être tranchée explicitement.
