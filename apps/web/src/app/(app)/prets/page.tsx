@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
-import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
+import { EntetePage, TuileStat, Pastille, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   pret_id: string;
@@ -59,14 +59,14 @@ const FILTRES = [
 ] as const;
 
 const ETAT = {
-  demande: { l: 'demande', c: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  approuve: { l: 'approuvé', c: 'bg-sky-50 text-sky-700 ring-sky-200' },
-  en_cours: { l: 'en cours', c: 'bg-ekan-50 text-ekan-700 ring-ekan-200' },
-  en_retard: { l: 'en retard', c: 'bg-red-50 text-red-700 ring-red-200' },
-  solde: { l: 'remboursé', c: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  rejete: { l: 'rejeté', c: 'bg-slate-100 text-slate-600 ring-slate-200' },
-  annule: { l: 'annulé', c: 'bg-slate-100 text-slate-600 ring-slate-200' },
-} as Record<string, { l: string; c: string }>;
+  demande: { l: 'demande', t: 'amber' },
+  approuve: { l: 'approuvé', t: 'sky' },
+  en_cours: { l: 'en cours', t: 'ekan' },
+  en_retard: { l: 'en retard', t: 'red' },
+  solde: { l: 'remboursé', t: 'emerald' },
+  rejete: { l: 'rejeté', t: 'slate' },
+  annule: { l: 'annulé', t: 'slate' },
+} as Record<string, { l: string; t: 'amber' | 'sky' | 'ekan' | 'red' | 'emerald' | 'slate' }>;
 
 const nom = (x: { nom: string | null; prenoms: string | null; raison_sociale: string | null }): string =>
   x.raison_sociale ?? [x.nom, x.prenoms].filter(Boolean).join(' ');
@@ -426,7 +426,7 @@ export default function PagePrets() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {situations.map((s) => {
-                const e = ETAT[s.etat] ?? { l: s.etat, c: 'bg-slate-100 text-slate-600 ring-slate-200' };
+                const e = ETAT[s.etat] ?? { l: s.etat, t: 'slate' as const };
                 return (
                   <tr key={s.pret_id} className="transition hover:bg-slate-50">
                     <td className="px-4 py-3">
@@ -454,7 +454,7 @@ export default function PagePrets() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${e.c}`}>{e.l}</span>
+                      <Pastille ton={e.t}>{e.l}</Pastille>
                     </td>
                   </tr>
                 );

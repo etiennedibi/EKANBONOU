@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { api, fcfa, nombre, pourcentage, nomComplet, telechargerPdf, ErreurApi } from '@/lib/api';
 import { FormulaireActionnaire } from '@/components/formulaire-actionnaire';
 import { useSession } from '@/lib/session-context';
-import { EntetePage } from '@/components/ui-kit';
+import { EntetePage, Pastille } from '@/components/ui-kit';
 
 interface Ligne {
   id: string;
@@ -21,12 +21,12 @@ interface Ligne {
   pourcentage_capital: string;
 }
 
-const LIBELLE_STATUT: Record<string, { texte: string; classe: string }> = {
-  actif: { texte: 'Actif', classe: 'bg-emerald-50 text-emerald-700' },
-  a_verifier: { texte: 'À vérifier', classe: 'bg-amber-50 text-amber-700' },
-  suspendu: { texte: 'Suspendu', classe: 'bg-red-50 text-red-700' },
-  decede: { texte: 'Décédé', classe: 'bg-slate-100 text-slate-600' },
-  sorti: { texte: 'Sorti', classe: 'bg-slate-100 text-slate-600' },
+const LIBELLE_STATUT: Record<string, { texte: string; ton: 'emerald' | 'amber' | 'red' | 'slate' }> = {
+  actif: { texte: 'Actif', ton: 'emerald' },
+  a_verifier: { texte: 'À vérifier', ton: 'amber' },
+  suspendu: { texte: 'Suspendu', ton: 'red' },
+  decede: { texte: 'Décédé', ton: 'slate' },
+  sorti: { texte: 'Sorti', ton: 'slate' },
 };
 
 export default function PageActionnaires() {
@@ -162,7 +162,7 @@ export default function PageActionnaires() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {donnees?.elements.map((a) => {
-                const s = LIBELLE_STATUT[a.statut] ?? { texte: a.statut, classe: 'bg-slate-100 text-slate-600' };
+                const s = LIBELLE_STATUT[a.statut] ?? { texte: a.statut, ton: 'slate' as const };
                 return (
                   <tr key={a.id} className="hover:bg-slate-50">
                     <td className="px-4 py-2.5">
@@ -175,9 +175,7 @@ export default function PageActionnaires() {
                       </p>
                     </td>
                     <td className="hidden px-4 py-2.5 md:table-cell">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.classe}`}>
-                        {s.texte}
-                      </span>
+                      <Pastille ton={s.ton}>{s.texte}</Pastille>
                     </td>
                     <td className="tabulaire px-4 py-2.5 text-right text-slate-700">{nombre(a.actions)}</td>
                     <td className="tabulaire hidden px-4 py-2.5 text-right text-slate-600 sm:table-cell">

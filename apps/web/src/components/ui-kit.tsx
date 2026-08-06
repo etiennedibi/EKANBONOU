@@ -121,6 +121,73 @@ export function EntetePage({
   );
 }
 
+/** Pastille de statut : point coloré + libellé, façon maquettes. */
+type TonPastille = 'emerald' | 'amber' | 'red' | 'sky' | 'slate' | 'ekan' | 'violet';
+
+const PASTILLES: Record<TonPastille, { bg: string; texte: string; point: string }> = {
+  emerald: { bg: 'bg-emerald-50', texte: 'text-emerald-700', point: 'bg-emerald-500' },
+  amber: { bg: 'bg-amber-50', texte: 'text-amber-700', point: 'bg-amber-500' },
+  red: { bg: 'bg-red-50', texte: 'text-red-700', point: 'bg-red-500' },
+  sky: { bg: 'bg-sky-50', texte: 'text-sky-700', point: 'bg-sky-500' },
+  slate: { bg: 'bg-slate-100', texte: 'text-slate-600', point: 'bg-slate-400' },
+  ekan: { bg: 'bg-ekan-50', texte: 'text-ekan-700', point: 'bg-ekan-500' },
+  violet: { bg: 'bg-violet-50', texte: 'text-violet-700', point: 'bg-violet-500' },
+};
+
+export function Pastille({ ton, children }: { ton: TonPastille; children: ReactNode }) {
+  const p = PASTILLES[ton];
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${p.bg} ${p.texte}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${p.point}`} />
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Anneau de progression (donut) en SVG pur, sans dépendance externe.
+ * `valeur` est un pourcentage 0–100. Affiche un libellé au centre.
+ */
+export function Donut({
+  valeur,
+  libelle,
+  sousLibelle,
+  taille = 168,
+}: {
+  valeur: number;
+  libelle: string;
+  sousLibelle?: string;
+  taille?: number;
+}) {
+  const r = (taille - 20) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, valeur));
+  const rempli = (pct / 100) * c;
+
+  return (
+    <div className="relative inline-flex items-center justify-center" style={{ width: taille, height: taille }}>
+      <svg width={taille} height={taille} className="-rotate-90">
+        <circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke="currentColor" strokeWidth={12} className="text-slate-100" />
+        <circle
+          cx={taille / 2}
+          cy={taille / 2}
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={12}
+          strokeLinecap="round"
+          strokeDasharray={`${rempli} ${c - rempli}`}
+          className="text-ekan-500"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="tabulaire text-2xl font-bold text-slate-900">{libelle}</span>
+        {sousLibelle && <span className="mt-0.5 text-xs text-slate-400">{sousLibelle}</span>}
+      </div>
+    </div>
+  );
+}
+
 /** Icônes fines pour les tuiles (24×24, stroke currentColor). */
 export const IconeUI = {
   membres: (

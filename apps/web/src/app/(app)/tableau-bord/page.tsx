@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, pourcentage, nomComplet } from '@/lib/api';
-import { Carte, EnteteCarte, EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
+import { Carte, EnteteCarte, EntetePage, TuileStat, Donut, IconeUI } from '@/components/ui-kit';
 
 interface TableauBord {
   societe: {
@@ -119,15 +119,45 @@ export default function PageTableauBord() {
         </div>
       )}
 
-      <Carte className="mt-6">
-        <EnteteCarte
-          titre="Dix premiers détenteurs"
-          extra={
-            <span className="tabulaire text-xs font-medium text-slate-500">
-              {pourcentage(d.concentration.top10Pourcentage)} du capital
-            </span>
-          }
-        />
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Carte className="flex flex-col items-center p-5">
+          <h2 className="self-start text-sm font-semibold text-slate-900">Concentration du capital</h2>
+          <div className="mt-4">
+            <Donut
+              valeur={d.concentration.top10Pourcentage}
+              libelle={pourcentage(d.concentration.top10Pourcentage)}
+              sousLibelle="top 10"
+            />
+          </div>
+          <div className="mt-5 w-full space-y-2 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-slate-600">
+                <span className="h-2.5 w-2.5 rounded-full bg-ekan-500" /> Dix premiers
+              </span>
+              <span className="tabulaire font-semibold text-slate-900">
+                {pourcentage(d.concentration.top10Pourcentage)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-slate-600">
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-200" /> Autres actionnaires
+              </span>
+              <span className="tabulaire font-semibold text-slate-900">
+                {pourcentage(100 - d.concentration.top10Pourcentage)}
+              </span>
+            </div>
+          </div>
+        </Carte>
+
+        <Carte className="lg:col-span-2">
+          <EnteteCarte
+            titre="Dix premiers détenteurs"
+            extra={
+              <span className="tabulaire text-xs font-medium text-slate-500">
+                {pourcentage(d.concentration.top10Pourcentage)} du capital
+              </span>
+            }
+          />
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-y border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
@@ -157,8 +187,9 @@ export default function PageTableauBord() {
             </tbody>
           </table>
         </div>
-        <div className="h-2" />
-      </Carte>
+          <div className="h-2" />
+        </Carte>
+      </div>
     </div>
   );
 }

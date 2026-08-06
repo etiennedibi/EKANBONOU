@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
-import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
+import { EntetePage, TuileStat, Pastille, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   actionnaire_id: string;
@@ -59,10 +59,10 @@ const MODES = [
   { valeur: 'autre', libelle: 'Autre' },
 ] as const;
 
-const ETAT_STYLE: Record<Situation['etat'], string> = {
-  a_jour: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  en_retard: 'bg-red-50 text-red-700 ring-red-200',
-  en_avance: 'bg-sky-50 text-sky-700 ring-sky-200',
+const ETAT_TON: Record<Situation['etat'], 'emerald' | 'red' | 'sky'> = {
+  a_jour: 'emerald',
+  en_retard: 'red',
+  en_avance: 'sky',
 };
 const ETAT_LIBELLE: Record<Situation['etat'], string> = {
   a_jour: 'à jour',
@@ -513,11 +513,7 @@ export default function PageCotisations() {
                       {fcfa(s.solde_fcfa)}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${ETAT_STYLE[s.etat]}`}
-                      >
-                        {ETAT_LIBELLE[s.etat]}
-                      </span>
+                      <Pastille ton={ETAT_TON[s.etat]}>{ETAT_LIBELLE[s.etat]}</Pastille>
                     </td>
                   </tr>
                 );

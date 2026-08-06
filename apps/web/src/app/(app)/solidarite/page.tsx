@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fcfa, nombre, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
-import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
+import { EntetePage, TuileStat, Pastille, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   actionnaire_id: string;
@@ -66,12 +66,12 @@ const TYPES = [
   { v: 'autre', l: 'Autre' },
 ] as const;
 const TYPE_L: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.v, t.l]));
-const AIDE_ETAT: Record<string, { l: string; c: string }> = {
-  demande: { l: 'à instruire', c: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  approuve: { l: 'à verser', c: 'bg-sky-50 text-sky-700 ring-sky-200' },
-  verse: { l: 'versée', c: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  rejete: { l: 'rejetée', c: 'bg-slate-100 text-slate-600 ring-slate-200' },
-  annule: { l: 'annulée', c: 'bg-slate-100 text-slate-600 ring-slate-200' },
+const AIDE_ETAT: Record<string, { l: string; t: 'amber' | 'sky' | 'emerald' | 'slate' }> = {
+  demande: { l: 'à instruire', t: 'amber' },
+  approuve: { l: 'à verser', t: 'sky' },
+  verse: { l: 'versée', t: 'emerald' },
+  rejete: { l: 'rejetée', t: 'slate' },
+  annule: { l: 'annulée', t: 'slate' },
 };
 const nom = (x: { nom: string | null; prenoms: string | null; raison_sociale: string | null }): string =>
   x.raison_sociale ?? [x.nom, x.prenoms].filter(Boolean).join(' ');
@@ -298,14 +298,14 @@ function Contributions({
           <tbody className="divide-y divide-slate-100">
             {situations.map((s) => {
               const solde = Number(s.solde_fcfa);
-              const et = s.etat === 'en_retard' ? { l: 'en retard', c: 'bg-red-50 text-red-700 ring-red-200' } : s.etat === 'en_avance' ? { l: 'en avance', c: 'bg-sky-50 text-sky-700 ring-sky-200' } : { l: 'à jour', c: 'bg-emerald-50 text-emerald-700 ring-emerald-200' };
+              const et = s.etat === 'en_retard' ? { l: 'en retard', t: 'red' as const } : s.etat === 'en_avance' ? { l: 'en avance', t: 'sky' as const } : { l: 'à jour', t: 'emerald' as const };
               return (
                 <tr key={s.actionnaire_id} className="transition hover:bg-slate-50">
                   <td className="px-4 py-3"><span className="text-slate-900">{nom(s)}</span><span className="tabulaire block text-xs text-slate-500">{s.matricule}</span></td>
                   <td className="tabulaire px-4 py-3 text-right text-slate-700">{fcfa(s.total_du_fcfa)}</td>
                   <td className="tabulaire px-4 py-3 text-right text-slate-700">{fcfa(s.total_verse_fcfa)}</td>
                   <td className={`tabulaire px-4 py-3 text-right font-medium ${solde < 0 ? 'text-red-600' : solde > 0 ? 'text-sky-600' : 'text-slate-700'}`}>{fcfa(s.solde_fcfa)}</td>
-                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${et.c}`}>{et.l}</span></td>
+                  <td className="px-4 py-3"><Pastille ton={et.t}>{et.l}</Pastille></td>
                 </tr>
               );
             })}
@@ -381,11 +381,11 @@ function Aides({
 
       <ul className="space-y-2">
         {aides.map((a) => {
-          const e = AIDE_ETAT[a.statut] ?? { l: a.statut, c: 'bg-slate-100 text-slate-600 ring-slate-200' };
+          const e = AIDE_ETAT[a.statut] ?? { l: a.statut, t: 'slate' as const };
           return (
             <li key={a.id} className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${e.c}`}>{e.l}</span>
+                <Pastille ton={e.t}>{e.l}</Pastille>
                 <span className="text-sm font-medium text-slate-900">{TYPE_L[a.type_evenement] ?? a.type_evenement}</span>
                 <span className="text-sm text-slate-600">· {nom(a)}</span>
                 <span className="tabulaire text-xs text-slate-400">{a.matricule}</span>
