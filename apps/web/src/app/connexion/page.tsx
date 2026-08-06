@@ -76,15 +76,15 @@ export default function PageConnexion() {
           sizes="50vw"
           className="object-cover"
         />
-        {/* Voile vert : garantit la lisibilité du texte par-dessus la photo */}
-        <div className="absolute inset-0 bg-gradient-to-br from-ekan-900/95 via-ekan-800/75 to-ekan-900/90" />
+        {/* Voile vert léger : laisse respirer la photo, dégradé plus soft */}
+        <div className="absolute inset-0 bg-gradient-to-t from-ekan-900/85 via-ekan-900/40 to-ekan-800/25" />
 
         <div className="relative flex items-center gap-3">
           <Image src="/logo.jpeg" alt="" width={44} height={44} className="rounded-xl" priority />
           <span className="text-lg font-semibold text-white">EKANBONOU&nbsp;SA</span>
         </div>
 
-        <div className="relative max-w-md">
+        <div className="relative max-w-md [text-shadow:0_1px_12px_rgba(0,0,0,0.35)]">
           <h2 className="text-3xl font-bold leading-tight text-white xl:text-4xl">
             Votre société et votre association, gérées en un seul endroit.
           </h2>
