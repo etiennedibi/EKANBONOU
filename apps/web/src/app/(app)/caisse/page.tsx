@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fcfa, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
+import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
 
 interface Operation {
   id: string;
@@ -115,22 +116,20 @@ export default function PageCaisse() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">Caisse</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Journal de trésorerie. Chaque écriture est définitive ; une correction est une opération inverse.
-          </p>
-        </div>
-        {peutEcrire && (
-          <button
-            onClick={() => setFormOuvert((v) => !v)}
-            className="rounded-lg bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700"
-          >
-            {formOuvert ? 'Fermer' : 'Nouvelle opération'}
-          </button>
-        )}
-      </div>
+      <EntetePage
+        titre="Caisse"
+        fil={['Association', 'Caisse']}
+        actions={
+          peutEcrire && (
+            <button
+              onClick={() => setFormOuvert((v) => !v)}
+              className="rounded-full bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700"
+            >
+              {formOuvert ? 'Fermer' : 'Nouvelle opération'}
+            </button>
+          )
+        }
+      />
 
       {succes && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{succes}</p>}
       {erreur && (
@@ -140,25 +139,10 @@ export default function PageCaisse() {
       )}
 
       {caisse && (
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-xs text-slate-500">Recettes</p>
-            <p className="tabulaire mt-1 text-lg font-semibold text-emerald-600">
-              {fcfa(caisse.totaux.total_recettes_fcfa)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-xs text-slate-500">Dépenses</p>
-            <p className="tabulaire mt-1 text-lg font-semibold text-red-600">
-              {fcfa(caisse.totaux.total_depenses_fcfa)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-ekan-200 bg-ekan-50 p-4">
-            <p className="text-xs text-slate-500">Solde</p>
-            <p className="tabulaire mt-1 text-lg font-semibold text-ekan-700">
-              {fcfa(caisse.totaux.solde_fcfa)}
-            </p>
-          </div>
+        <div className="grid grid-cols-3 gap-4">
+          <TuileStat titre="Recettes" valeur={fcfa(caisse.totaux.total_recettes_fcfa)} icone={IconeUI.argent} ton="emerald" />
+          <TuileStat titre="Dépenses" valeur={fcfa(caisse.totaux.total_depenses_fcfa)} icone={IconeUI.argent} ton="red" />
+          <TuileStat titre="Solde" valeur={fcfa(caisse.totaux.solde_fcfa)} icone={IconeUI.caisse} ton="ekan" />
         </div>
       )}
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fcfa, nombre, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
+import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   actionnaire_id: string;
@@ -112,16 +113,6 @@ function ChoixMembre({ valeur, onChange }: { valeur: Candidat | null; onChange: 
   );
 }
 
-function Carte({ titre, valeur, ton }: { titre: string; valeur: string; ton?: 'rouge' | 'vert' }) {
-  const c = ton === 'rouge' ? 'text-red-600' : ton === 'vert' ? 'text-emerald-600' : 'text-slate-900';
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs text-slate-500">{titre}</p>
-      <p className={`tabulaire mt-1 text-lg font-semibold ${c}`}>{valeur}</p>
-    </div>
-  );
-}
-
 export default function PageSolidarite() {
   const { utilisateur } = useSession();
   const role = utilisateur?.role;
@@ -155,22 +146,19 @@ export default function PageSolidarite() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-lg font-semibold text-slate-900">Fonds de solidarité</h1>
-        <p className="mt-1 text-sm text-slate-500">Contributions des membres et aides accordées sur événement.</p>
-      </div>
+      <EntetePage titre="Fonds de solidarité" fil={['Association', 'Solidarité']} />
 
       {succes && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{succes}</p>}
       {erreur && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{erreur}</p>}
 
       {tb && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Carte titre="Solde du fonds" valeur={fcfa(tb.solde_fonds_fcfa)} ton="vert" />
-          <Carte titre="Contributions" valeur={fcfa(tb.total_contributions_fcfa)} />
-          <Carte titre="Aides versées" valeur={fcfa(tb.total_aides_fcfa)} />
-          <Carte titre="En retard" valeur={nombre(tb.membres_en_retard)} ton="rouge" />
-          <Carte titre="Aides en attente" valeur={nombre(tb.aides_en_attente)} />
-          <Carte titre="Bénéficiaires" valeur={nombre(tb.beneficiaires)} />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <TuileStat titre="Solde du fonds" valeur={fcfa(tb.solde_fonds_fcfa)} icone={IconeUI.coeur} ton="ekan" />
+          <TuileStat titre="Contributions" valeur={fcfa(tb.total_contributions_fcfa)} icone={IconeUI.argent} ton="sky" />
+          <TuileStat titre="Aides versées" valeur={fcfa(tb.total_aides_fcfa)} icone={IconeUI.argent} ton="violet" />
+          <TuileStat titre="En retard" valeur={nombre(tb.membres_en_retard)} icone={IconeUI.alerte} ton="red" />
+          <TuileStat titre="Aides en attente" valeur={nombre(tb.aides_en_attente)} icone={IconeUI.coeur} ton="amber" />
+          <TuileStat titre="Bénéficiaires" valeur={nombre(tb.beneficiaires)} icone={IconeUI.membres} ton="emerald" />
         </div>
       )}
 

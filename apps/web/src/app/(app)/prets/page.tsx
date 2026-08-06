@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
+import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   pret_id: string;
@@ -69,17 +70,6 @@ const ETAT = {
 
 const nom = (x: { nom: string | null; prenoms: string | null; raison_sociale: string | null }): string =>
   x.raison_sociale ?? [x.nom, x.prenoms].filter(Boolean).join(' ');
-
-function Carte({ titre, valeur, ton }: { titre: string; valeur: string; ton?: 'rouge' }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs text-slate-500">{titre}</p>
-      <p className={`tabulaire mt-1 text-lg font-semibold ${ton === 'rouge' ? 'text-red-600' : 'text-slate-900'}`}>
-        {valeur}
-      </p>
-    </div>
-  );
-}
 
 function ChoixMembre({ onChange }: { onChange: (c: Candidat | null) => void }) {
   const [q, setQ] = useState('');
@@ -238,36 +228,36 @@ export default function PagePrets() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">Prêts</h1>
-          <p className="mt-1 text-sm text-slate-500">Demandes, octrois et remboursements des prêts aux membres.</p>
-        </div>
-        <div className="flex gap-2">
-          {peutGerer && (
-            <button
-              onClick={() => {
-                setFormDemande((v) => !v);
-                setFormParam(false);
-              }}
-              className="rounded-lg bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700"
-            >
-              {formDemande ? 'Fermer' : 'Nouvelle demande'}
-            </button>
-          )}
-          {peutDecider && (
-            <button
-              onClick={() => {
-                setFormParam((v) => !v);
-                setFormDemande(false);
-              }}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            >
-              Paramètres
-            </button>
-          )}
-        </div>
-      </div>
+      <EntetePage
+        titre="Prêts"
+        fil={['Association', 'Prêts']}
+        actions={
+          <>
+            {peutGerer && (
+              <button
+                onClick={() => {
+                  setFormDemande((v) => !v);
+                  setFormParam(false);
+                }}
+                className="rounded-full bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700"
+              >
+                {formDemande ? 'Fermer' : 'Nouvelle demande'}
+              </button>
+            )}
+            {peutDecider && (
+              <button
+                onClick={() => {
+                  setFormParam((v) => !v);
+                  setFormDemande(false);
+                }}
+                className="rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Paramètres
+              </button>
+            )}
+          </>
+        }
+      />
 
       {succes && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{succes}</p>}
       {erreur && (
@@ -284,13 +274,13 @@ export default function PagePrets() {
       )}
 
       {tb && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Carte titre="Demandes" valeur={nombre(tb.demandes)} />
-          <Carte titre="En cours" valeur={nombre(tb.prets_en_cours)} />
-          <Carte titre="En retard" valeur={nombre(tb.prets_en_retard)} ton="rouge" />
-          <Carte titre="Total accordé" valeur={fcfa(tb.total_accorde_fcfa)} />
-          <Carte titre="À recouvrer" valeur={fcfa(tb.total_a_recouvrer_fcfa)} />
-          <Carte titre="Échéances 30 j" valeur={nombre(tb.echeances_a_venir_30j)} />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <TuileStat titre="Demandes" valeur={nombre(tb.demandes)} icone={IconeUI.pret} ton="amber" />
+          <TuileStat titre="En cours" valeur={nombre(tb.prets_en_cours)} icone={IconeUI.pret} ton="ekan" />
+          <TuileStat titre="En retard" valeur={nombre(tb.prets_en_retard)} icone={IconeUI.alerte} ton="red" />
+          <TuileStat titre="Total accordé" valeur={fcfa(tb.total_accorde_fcfa)} icone={IconeUI.argent} ton="sky" />
+          <TuileStat titre="À recouvrer" valeur={fcfa(tb.total_a_recouvrer_fcfa)} icone={IconeUI.argent} ton="violet" />
+          <TuileStat titre="Échéances 30 j" valeur={nombre(tb.echeances_a_venir_30j)} icone={IconeUI.actions} ton="amber" />
         </div>
       )}
 

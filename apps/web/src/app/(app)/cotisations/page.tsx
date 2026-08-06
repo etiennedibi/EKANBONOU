@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api, fcfa, nombre, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
+import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   actionnaire_id: string;
@@ -74,16 +75,6 @@ const nom = (x: {
   prenoms: string | null;
   raison_sociale: string | null;
 }): string => x.raison_sociale ?? [x.nom, x.prenoms].filter(Boolean).join(' ');
-
-function Carte({ titre, valeur, ton }: { titre: string; valeur: string; ton?: 'rouge' | 'vert' }) {
-  const couleur = ton === 'rouge' ? 'text-red-600' : ton === 'vert' ? 'text-emerald-600' : 'text-slate-900';
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs text-slate-500">{titre}</p>
-      <p className={`tabulaire mt-1 text-lg font-semibold ${couleur}`}>{valeur}</p>
-    </div>
-  );
-}
 
 /** Recherche de membre différée, pour le formulaire de paiement. */
 function ChoixMembre({ valeur, onChange }: { valeur: Candidat | null; onChange: (c: Candidat | null) => void }) {
@@ -276,36 +267,34 @@ export default function PageCotisations() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">Cotisations</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Suivi des cotisations mensuelles des {tb ? nombre(tb.membres.total_membres) : '…'} membres.
-          </p>
-        </div>
-        {peutEcrire && (
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                setFormPaiement((v) => !v);
-                setFormBareme(false);
-              }}
-              className="rounded-lg bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700"
-            >
-              {formPaiement ? 'Fermer' : 'Enregistrer un paiement'}
-            </button>
-            <button
-              onClick={() => {
-                setFormBareme((v) => !v);
-                setFormPaiement(false);
-              }}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            >
-              Montant mensuel
-            </button>
-          </div>
-        )}
-      </div>
+      <EntetePage
+        titre="Cotisations"
+        fil={['Association', 'Cotisations']}
+        actions={
+          peutEcrire && (
+            <>
+              <button
+                onClick={() => {
+                  setFormPaiement((v) => !v);
+                  setFormBareme(false);
+                }}
+                className="rounded-full bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700"
+              >
+                {formPaiement ? 'Fermer' : 'Enregistrer un paiement'}
+              </button>
+              <button
+                onClick={() => {
+                  setFormBareme((v) => !v);
+                  setFormPaiement(false);
+                }}
+                className="rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Montant mensuel
+              </button>
+            </>
+          )
+        }
+      />
 
       {succes && (
         <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{succes}</p>
@@ -325,13 +314,13 @@ export default function PageCotisations() {
 
       {/* Tableau de bord */}
       {tb && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Carte titre="Membres" valeur={nombre(tb.membres.total_membres)} />
-          <Carte titre="À jour" valeur={nombre(tb.membres.membres_a_jour)} ton="vert" />
-          <Carte titre="En retard" valeur={nombre(tb.membres.membres_en_retard)} ton="rouge" />
-          <Carte titre="Encaissé" valeur={fcfa(tb.cotisations.total_encaisse_fcfa)} />
-          <Carte titre="Arriérés" valeur={fcfa(tb.cotisations.total_impaye_fcfa)} ton="rouge" />
-          <Carte titre="Solde caisse" valeur={fcfa(tb.caisse.solde_fcfa)} />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <TuileStat titre="Membres" valeur={nombre(tb.membres.total_membres)} icone={IconeUI.membres} ton="ekan" />
+          <TuileStat titre="À jour" valeur={nombre(tb.membres.membres_a_jour)} icone={IconeUI.check} ton="emerald" />
+          <TuileStat titre="En retard" valeur={nombre(tb.membres.membres_en_retard)} icone={IconeUI.alerte} ton="red" />
+          <TuileStat titre="Encaissé" valeur={fcfa(tb.cotisations.total_encaisse_fcfa)} icone={IconeUI.argent} ton="sky" />
+          <TuileStat titre="Arriérés" valeur={fcfa(tb.cotisations.total_impaye_fcfa)} icone={IconeUI.alerte} ton="red" />
+          <TuileStat titre="Solde caisse" valeur={fcfa(tb.caisse.solde_fcfa)} icone={IconeUI.caisse} ton="violet" />
         </div>
       )}
 
