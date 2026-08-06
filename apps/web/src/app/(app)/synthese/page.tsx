@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { api, fcfa, nombre } from '@/lib/api';
+import { Carte, EnteteCarte, EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
 
 interface Synthese {
   membres: { total_membres: number; membres_a_jour: number; membres_en_retard: number };
@@ -26,34 +26,12 @@ interface Synthese {
   alertes: { niveau: 'rouge' | 'ambre'; libelle: string; nombre: number }[];
 }
 
-function Bloc({
-  titre,
-  href,
-  children,
-}: {
-  titre: string;
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-slate-900">{titre}</h2>
-        <Link href={href} className="text-xs font-medium text-ekan-700 hover:underline">
-          Ouvrir →
-        </Link>
-      </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">{children}</div>
-    </section>
-  );
-}
-
-function Stat({ libelle, valeur, ton }: { libelle: string; valeur: string; ton?: 'rouge' | 'vert' }) {
+function Ligne({ libelle, valeur, ton }: { libelle: string; valeur: string; ton?: 'rouge' | 'vert' }) {
   const c = ton === 'rouge' ? 'text-red-600' : ton === 'vert' ? 'text-emerald-600' : 'text-slate-900';
   return (
-    <div>
-      <p className="text-xs text-slate-500">{libelle}</p>
-      <p className={`tabulaire mt-0.5 text-base font-semibold ${c}`}>{valeur}</p>
+    <div className="flex items-baseline justify-between gap-3 border-b border-slate-50 py-2.5 last:border-0">
+      <span className="text-sm text-slate-500">{libelle}</span>
+      <span className={`tabulaire text-sm font-semibold ${c}`}>{valeur}</span>
     </div>
   );
 }
@@ -68,62 +46,87 @@ export default function PageSynthese() {
       .catch((e: Error) => setErreur(e.message));
   }, []);
 
-  if (erreur) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{erreur}</p>;
+  if (erreur) return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{erreur}</p>;
   if (!s) return <p className="text-sm text-slate-500">Chargement…</p>;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-lg font-semibold text-slate-900">Synthèse de l’association</h1>
-        <p className="mt-1 text-sm text-slate-500">Vue d’ensemble des cotisations, de la caisse, des prêts et du fonds de solidarité.</p>
-      </div>
+    <div>
+      <EntetePage titre="Synthèse de l’association" fil={['Association', 'Synthèse']} />
 
       {/* Alertes */}
       {s.alertes.length > 0 && (
-        <div className="space-y-2">
+        <div className="mb-6 space-y-2">
           {s.alertes.map((a, i) => (
-            <p
+            <div
               key={i}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm ${
-                a.niveau === 'rouge' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800'
+              className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
+                a.niveau === 'rouge'
+                  ? 'border-red-100 bg-red-50 text-red-800'
+                  : 'border-amber-100 bg-amber-50 text-amber-800'
               }`}
             >
-              <span className="tabulaire font-semibold">{nombre(a.nombre)}</span>
+              <span
+                className={`tabulaire flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-bold ${
+                  a.niveau === 'rouge' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                }`}
+              >
+                {nombre(a.nombre)}
+              </span>
               {a.libelle}
-            </p>
+            </div>
           ))}
         </div>
       )}
 
-      <Bloc titre="Membres et cotisations" href="/cotisations">
-        <Stat libelle="Membres" valeur={nombre(s.membres.total_membres)} />
-        <Stat libelle="À jour" valeur={nombre(s.membres.membres_a_jour)} ton="vert" />
-        <Stat libelle="En retard" valeur={nombre(s.membres.membres_en_retard)} ton="rouge" />
-        <Stat libelle="Cotisations encaissées" valeur={fcfa(s.cotisations.total_encaisse_fcfa)} />
-        <Stat libelle="Cotisations impayées" valeur={fcfa(s.cotisations.total_impaye_fcfa)} ton="rouge" />
-        <Stat libelle="Solde de la caisse" valeur={fcfa(s.caisse.solde_fcfa)} />
-      </Bloc>
+      {/* Tuiles clés */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <TuileStat titre="Membres" valeur={nombre(s.membres.total_membres)} icone={IconeUI.membres} ton="ekan" />
+        <TuileStat titre="À jour" valeur={nombre(s.membres.membres_a_jour)} icone={IconeUI.check} ton="emerald" />
+        <TuileStat titre="En retard" valeur={nombre(s.membres.membres_en_retard)} icone={IconeUI.alerte} ton="red" />
+        <TuileStat titre="Solde caisse" valeur={fcfa(s.caisse.solde_fcfa)} icone={IconeUI.caisse} ton="sky" />
+        {s.solidarite && (
+          <TuileStat titre="Fonds solidarité" valeur={fcfa(s.solidarite.solde_fonds_fcfa)} icone={IconeUI.coeur} ton="violet" />
+        )}
+        {s.prets && (
+          <TuileStat titre="Prêts en cours" valeur={nombre(s.prets.prets_en_cours)} icone={IconeUI.pret} ton="amber" />
+        )}
+      </div>
 
-      {s.prets && (
-        <Bloc titre="Prêts" href="/prets">
-          <Stat libelle="En cours" valeur={nombre(s.prets.prets_en_cours)} />
-          <Stat libelle="En retard" valeur={nombre(s.prets.prets_en_retard)} ton="rouge" />
-          <Stat libelle="Demandes à instruire" valeur={nombre(s.prets.demandes)} />
-          <Stat libelle="Total accordé" valeur={fcfa(s.prets.total_accorde_fcfa)} />
-          <Stat libelle="À recouvrer" valeur={fcfa(s.prets.total_a_recouvrer_fcfa)} />
-          <Stat libelle="Échéances sous 30 j" valeur={nombre(s.prets.echeances_a_venir_30j)} />
-        </Bloc>
-      )}
+      {/* Détails par domaine */}
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Carte>
+          <EnteteCarte titre="Cotisations" lien="/cotisations" libelleLien="Ouvrir" />
+          <div className="px-5 pb-4 pt-2">
+            <Ligne libelle="Encaissées" valeur={fcfa(s.cotisations.total_encaisse_fcfa)} ton="vert" />
+            <Ligne libelle="Impayées (arriérés)" valeur={fcfa(s.cotisations.total_impaye_fcfa)} ton="rouge" />
+            <Ligne libelle="Membres à jour" valeur={nombre(s.membres.membres_a_jour)} />
+          </div>
+        </Carte>
 
-      {s.solidarite && (
-        <Bloc titre="Fonds de solidarité" href="/solidarite">
-          <Stat libelle="Solde du fonds" valeur={fcfa(s.solidarite.solde_fonds_fcfa)} ton="vert" />
-          <Stat libelle="Aides versées" valeur={fcfa(s.solidarite.total_aides_fcfa)} />
-          <Stat libelle="Bénéficiaires" valeur={nombre(s.solidarite.beneficiaires)} />
-          <Stat libelle="Contributions en retard" valeur={nombre(s.solidarite.membres_en_retard)} ton="rouge" />
-          <Stat libelle="Aides à instruire" valeur={nombre(s.solidarite.aides_en_attente)} />
-        </Bloc>
-      )}
+        {s.prets && (
+          <Carte>
+            <EnteteCarte titre="Prêts" lien="/prets" libelleLien="Ouvrir" />
+            <div className="px-5 pb-4 pt-2">
+              <Ligne libelle="Total accordé" valeur={fcfa(s.prets.total_accorde_fcfa)} />
+              <Ligne libelle="À recouvrer" valeur={fcfa(s.prets.total_a_recouvrer_fcfa)} ton="rouge" />
+              <Ligne libelle="Demandes à instruire" valeur={nombre(s.prets.demandes)} />
+              <Ligne libelle="Échéances sous 30 j" valeur={nombre(s.prets.echeances_a_venir_30j)} />
+            </div>
+          </Carte>
+        )}
+
+        {s.solidarite && (
+          <Carte>
+            <EnteteCarte titre="Fonds de solidarité" lien="/solidarite" libelleLien="Ouvrir" />
+            <div className="px-5 pb-4 pt-2">
+              <Ligne libelle="Aides versées" valeur={fcfa(s.solidarite.total_aides_fcfa)} />
+              <Ligne libelle="Bénéficiaires" valeur={nombre(s.solidarite.beneficiaires)} />
+              <Ligne libelle="Aides à instruire" valeur={nombre(s.solidarite.aides_en_attente)} />
+              <Ligne libelle="Contributions en retard" valeur={nombre(s.solidarite.membres_en_retard)} ton="rouge" />
+            </div>
+          </Carte>
+        )}
+      </div>
     </div>
   );
 }
