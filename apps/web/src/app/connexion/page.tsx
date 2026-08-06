@@ -66,10 +66,18 @@ export default function PageConnexion() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
       {/* Panneau de marque — masqué sur mobile */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-ekan-700 to-ekan-900 lg:flex lg:flex-col lg:justify-between lg:p-12">
-        {/* Cercles décoratifs */}
-        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-white/5" />
+      <aside className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
+        {/* Photo de fond : la Basilique de Yamoussoukro, ville du siège social */}
+        <Image
+          src="/connexion-fond.jpg"
+          alt=""
+          fill
+          priority
+          sizes="50vw"
+          className="object-cover"
+        />
+        {/* Voile vert : garantit la lisibilité du texte par-dessus la photo */}
+        <div className="absolute inset-0 bg-gradient-to-br from-ekan-900/95 via-ekan-800/75 to-ekan-900/90" />
 
         <div className="relative flex items-center gap-3">
           <Image src="/logo.jpeg" alt="" width={44} height={44} className="rounded-xl" priority />
