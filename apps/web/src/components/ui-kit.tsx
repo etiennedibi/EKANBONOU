@@ -253,6 +253,64 @@ export function Courbe({ points }: { points: { mois: string; valeur: number }[] 
   );
 }
 
+/**
+ * Panneau latéral (slide-over) pour le détail d'un élément de liste quand
+ * l'information est légère — évite d'ouvrir une page entière. Fond assombri,
+ * fermeture au clic extérieur ou sur ✕, pied d'actions optionnel.
+ */
+export function Panneau({
+  titre,
+  sousTitre,
+  onClose,
+  children,
+  pied,
+}: {
+  titre: string;
+  sousTitre?: string;
+  onClose: () => void;
+  children: ReactNode;
+  pied?: ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-40">
+      <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} />
+      <aside className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl">
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-5">
+          <button
+            onClick={onClose}
+            className="-ml-1 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Fermer"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-semibold text-slate-900">{titre}</h2>
+            {sousTitre && <p className="tabulaire truncate text-xs text-slate-400">{sousTitre}</p>}
+          </div>
+        </header>
+        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        {pied && <div className="shrink-0 border-t border-slate-100 bg-slate-50 p-4">{pied}</div>}
+      </aside>
+    </div>
+  );
+}
+
+/** Grille de champs libellé / valeur, bordée, façon fiche récapitulative. */
+export function GrilleInfo({ champs }: { champs: { libelle: string; valeur: ReactNode }[] }) {
+  return (
+    <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 sm:grid-cols-3">
+      {champs.map((c, i) => (
+        <div key={i} className="border-b border-r border-slate-100 p-3 last:border-r-0">
+          <p className="text-xs text-slate-400">{c.libelle}</p>
+          <p className="mt-0.5 text-sm font-medium text-slate-900">{c.valeur}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Pagination numérotée, page active en couleur primaire. */
 export function Pagination({
   page,

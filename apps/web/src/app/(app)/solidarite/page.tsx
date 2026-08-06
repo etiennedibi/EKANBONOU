@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fcfa, nombre, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
-import { EntetePage, TuileStat, Pastille, IconeUI } from '@/components/ui-kit';
+import { EntetePage, TuileStat, Pastille, Panneau, GrilleInfo, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   actionnaire_id: string;
@@ -334,14 +334,21 @@ function Aides({
   const [type, setType] = useState('maladie');
   const [montantD, setMontantD] = useState('');
   const [motif, setMotif] = useState('');
-  const [saisie, setSaisie] = useState<Record<string, string>>({});
+  const [apercu, setApercu] = useState<Aide | null>(null);
+  const [mAcc, setMAcc] = useState('');
+  const [mRej, setMRej] = useState('');
 
   const charger = useCallback(async () => {
     const p = filtre ? `?filtre=${filtre}` : '';
     setAides((await api<{ elements: Aide[] }>(`/solidarite/aides${p}`)).elements);
   }, [filtre]);
   useEffect(() => { void charger(); }, [charger]);
-  const set = (k: string, v: string) => setSaisie((s) => ({ ...s, [k]: v }));
+
+  const ouvrir = (a: Aide) => {
+    setApercu(a);
+    setMAcc(a.montant_demande_fcfa ?? '');
+    setMRej('');
+  };
 
   return (
     <div className="space-y-4">
@@ -383,57 +390,134 @@ function Aides({
         {aides.map((a) => {
           const e = AIDE_ETAT[a.statut] ?? { l: a.statut, t: 'slate' as const };
           return (
-            <li key={a.id} className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <Pastille ton={e.t}>{e.l}</Pastille>
-                <span className="text-sm font-medium text-slate-900">{TYPE_L[a.type_evenement] ?? a.type_evenement}</span>
-                <span className="text-sm text-slate-600">· {nom(a)}</span>
-                <span className="tabulaire text-xs text-slate-400">{a.matricule}</span>
-                <span className="tabulaire ml-auto text-xs text-slate-400">{a.numero}</span>
-              </div>
-              <p className="mt-1 text-xs text-slate-500">
-                Demandée le {dateFr(a.date_demande)}
-                {a.montant_demande_fcfa && ` · demandé ${fcfa(a.montant_demande_fcfa)}`}
-                {a.montant_accorde_fcfa && ` · accordé ${fcfa(a.montant_accorde_fcfa)}`}
-                {a.date_versement && ` · versée le ${dateFr(a.date_versement)}`}
-              </p>
-              {a.motif && <p className="mt-1 text-xs text-slate-500">{a.motif}</p>}
-              {a.motif_rejet && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Rejetée : {a.motif_rejet}</p>}
-
-              {a.statut === 'demande' && peutDecider && (
-                <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input type="number" min={1} value={saisie[`m${a.id}`] ?? a.montant_demande_fcfa ?? ''} onChange={(ev) => set(`m${a.id}`, ev.target.value)}
-                      placeholder="Montant accordé" className="tabulaire w-40 rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-ekan-500" />
-                    <button disabled={envoi || !(Number(saisie[`m${a.id}`] ?? a.montant_demande_fcfa) > 0)}
-                      onClick={() => void act(`/solidarite/aides/${a.id}/approuver`, { montantAccordeFcfa: Number(saisie[`m${a.id}`] ?? a.montant_demande_fcfa) }, charger)}
-                      className="rounded-lg bg-ekan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-ekan-700 disabled:opacity-50">Approuver</button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input type="text" value={saisie[`r${a.id}`] ?? ''} onChange={(ev) => set(`r${a.id}`, ev.target.value)}
-                      placeholder="Motif de rejet (5 car. min.)…" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-ekan-500" />
-                    <button disabled={(saisie[`r${a.id}`] ?? '').trim().length < 5}
-                      onClick={() => void act(`/solidarite/aides/${a.id}/rejeter`, { motif: saisie[`r${a.id}`] }, charger)}
-                      className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40">Rejeter</button>
-                  </div>
+            <li key={a.id}>
+              <button
+                onClick={() => ouvrir(a)}
+                className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-ekan-200 hover:bg-slate-50"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Pastille ton={e.t}>{e.l}</Pastille>
+                  <span className="text-sm font-medium text-slate-900">{TYPE_L[a.type_evenement] ?? a.type_evenement}</span>
+                  <span className="text-sm text-slate-600">· {nom(a)}</span>
+                  <span className="tabulaire text-xs text-slate-400">{a.matricule}</span>
+                  <span className="tabulaire ml-auto text-xs text-slate-400">{a.numero}</span>
                 </div>
-              )}
-
-              {a.statut === 'approuve' && peutVerser && (
-                <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
-                  <button disabled={envoi}
-                    onClick={() => void act(`/solidarite/aides/${a.id}/verser`, { mode: 'especes', dateVersement: new Date().toISOString().slice(0, 10) }, charger)}
-                    className="rounded-lg bg-ekan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-ekan-700 disabled:opacity-50">
-                    Verser {a.montant_accorde_fcfa ? fcfa(a.montant_accorde_fcfa) : ''}
-                  </button>
-                  <span className="text-xs text-slate-500">depuis le fonds</span>
-                </div>
-              )}
+                <p className="mt-1 text-xs text-slate-500">
+                  Demandée le {dateFr(a.date_demande)}
+                  {a.montant_demande_fcfa && ` · demandé ${fcfa(a.montant_demande_fcfa)}`}
+                  {a.montant_accorde_fcfa && ` · accordé ${fcfa(a.montant_accorde_fcfa)}`}
+                  {a.date_versement && ` · versée le ${dateFr(a.date_versement)}`}
+                </p>
+              </button>
             </li>
           );
         })}
       </ul>
       {aides.length === 0 && <p className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">Aucune aide pour ce filtre.</p>}
+
+      {apercu && (
+        <Panneau
+          titre={`Aide — ${TYPE_L[apercu.type_evenement] ?? apercu.type_evenement}`}
+          sousTitre={apercu.numero}
+          onClose={() => setApercu(null)}
+          pied={
+            apercu.statut === 'demande' && peutDecider ? (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    value={mAcc}
+                    onChange={(e) => setMAcc(e.target.value)}
+                    placeholder="Montant accordé"
+                    className="tabulaire min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-ekan-500"
+                  />
+                  <button
+                    disabled={envoi || !(Number(mAcc) > 0)}
+                    onClick={() =>
+                      void act(`/solidarite/aides/${apercu.id}/approuver`, { montantAccordeFcfa: Number(mAcc) }, async () => {
+                        setApercu(null);
+                        await charger();
+                      })
+                    }
+                    className="shrink-0 rounded-lg bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700 disabled:opacity-50"
+                  >
+                    Approuver
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={mRej}
+                    onChange={(e) => setMRej(e.target.value)}
+                    placeholder="Motif de rejet (5 car. min.)…"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-ekan-500"
+                  />
+                  <button
+                    disabled={mRej.trim().length < 5}
+                    onClick={() =>
+                      void act(`/solidarite/aides/${apercu.id}/rejeter`, { motif: mRej }, async () => {
+                        setApercu(null);
+                        await charger();
+                      })
+                    }
+                    className="shrink-0 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40"
+                  >
+                    Rejeter
+                  </button>
+                </div>
+              </div>
+            ) : apercu.statut === 'approuve' && peutVerser ? (
+              <button
+                disabled={envoi}
+                onClick={() =>
+                  void act(
+                    `/solidarite/aides/${apercu.id}/verser`,
+                    { mode: 'especes', dateVersement: new Date().toISOString().slice(0, 10) },
+                    async () => {
+                      setApercu(null);
+                      await charger();
+                    },
+                  )
+                }
+                className="w-full rounded-lg bg-ekan-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-ekan-700 disabled:opacity-50"
+              >
+                Verser {apercu.montant_accorde_fcfa ? fcfa(apercu.montant_accorde_fcfa) : ''} depuis le fonds
+              </button>
+            ) : undefined
+          }
+        >
+          <Pastille ton={(AIDE_ETAT[apercu.statut] ?? { t: 'slate' as const }).t}>
+            {(AIDE_ETAT[apercu.statut] ?? { l: apercu.statut }).l}
+          </Pastille>
+          <p className="mt-3 text-lg font-semibold text-slate-900">{nom(apercu)}</p>
+          <p className="tabulaire text-xs text-slate-400">{apercu.matricule}</p>
+
+          <div className="mt-4">
+            <GrilleInfo
+              champs={[
+                { libelle: 'Événement', valeur: TYPE_L[apercu.type_evenement] ?? apercu.type_evenement },
+                { libelle: 'Montant demandé', valeur: apercu.montant_demande_fcfa ? fcfa(apercu.montant_demande_fcfa) : '—' },
+                { libelle: 'Montant accordé', valeur: apercu.montant_accorde_fcfa ? fcfa(apercu.montant_accorde_fcfa) : '—' },
+                { libelle: 'Demandée le', valeur: dateFr(apercu.date_demande) },
+                { libelle: 'Versée le', valeur: apercu.date_versement ? dateFr(apercu.date_versement) : '—' },
+              ]}
+            />
+          </div>
+
+          {apercu.motif && (
+            <div className="mt-4">
+              <p className="text-xs text-slate-400">Motif de la demande</p>
+              <p className="mt-1 text-sm text-slate-700">{apercu.motif}</p>
+            </div>
+          )}
+          {apercu.motif_rejet && (
+            <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+              Rejetée : {apercu.motif_rejet}
+            </p>
+          )}
+        </Panneau>
+      )}
     </div>
   );
 }
