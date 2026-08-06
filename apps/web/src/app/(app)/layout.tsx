@@ -89,8 +89,7 @@ const svg = {
 };
 
 const NAV: { href: string; libelle: string; icone: Icone; roles: Role[] }[] = [
-  { href: '/synthese', libelle: 'Synthèse', icone: I.synthese!, roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
-  { href: '/tableau-bord', libelle: 'Tableau de bord', icone: I.tableau!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'] },
+  { href: '/tableau-bord', libelle: 'Tableau de bord', icone: I.synthese!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
   { href: '/actionnaires', libelle: 'Actionnaires', icone: I.membres!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes', 'tresorier'] },
   { href: '/cotisations', libelle: 'Cotisations', icone: I.cotisations!, roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
   { href: '/caisse', libelle: 'Caisse', icone: I.caisse!, roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },

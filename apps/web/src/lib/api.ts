@@ -159,8 +159,6 @@ export function accueilSelonRole(u: Utilisateur): string {
   if (u.role === 'actionnaire' && u.actionnaireId) {
     return `/actionnaires/${u.actionnaireId}`;
   }
-  // Le trésorier n'a pas accès au tableau de bord actionnarial : sa page
-  // d'accueil est la synthèse de l'association.
-  if (u.role === 'tresorier') return '/synthese';
+  // Tableau de bord unifié (société + association) pour tous les profils internes.
   return '/tableau-bord';
 }
