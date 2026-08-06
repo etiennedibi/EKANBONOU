@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fcfa, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
-import { EntetePage, TuileStat, IconeUI } from '@/components/ui-kit';
+import { EntetePage, TuileStat, Pastille, Panneau, GrilleInfo, IconeUI } from '@/components/ui-kit';
 
 interface Operation {
   id: string;
@@ -68,6 +68,7 @@ export default function PageCaisse() {
   const [dateOperation, setDateOperation] = useState(() => new Date().toISOString().slice(0, 10));
   const [libelle, setLibelle] = useState('');
   const [envoi, setEnvoi] = useState(false);
+  const [apercu, setApercu] = useState<Operation | null>(null);
 
   const charger = useCallback(async () => {
     setChargement(true);
@@ -254,7 +255,7 @@ export default function PageCaisse() {
               {caisse.operations.map((o) => {
                 const entree = o.sens === 'entree';
                 return (
-                  <tr key={o.id} className="transition hover:bg-slate-50">
+                  <tr key={o.id} onClick={() => setApercu(o)} className="cursor-pointer transition hover:bg-slate-50">
                     <td className="tabulaire px-4 py-3 text-slate-500">{dateFr(o.date_operation)}</td>
                     <td className="px-4 py-3 text-slate-700">
                       {o.libelle}
@@ -278,6 +279,43 @@ export default function PageCaisse() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {apercu && (
+        <Panneau
+          titre="Opération de caisse"
+          sousTitre={apercu.numero}
+          onClose={() => setApercu(null)}
+        >
+          <Pastille ton={apercu.sens === 'entree' ? 'emerald' : 'red'}>
+            {apercu.sens === 'entree' ? 'Recette' : 'Dépense'}
+          </Pastille>
+          <p className={`tabulaire mt-3 text-2xl font-bold ${apercu.sens === 'entree' ? 'text-emerald-600' : 'text-red-600'}`}>
+            {apercu.sens === 'entree' ? '+' : '−'}
+            {fcfa(apercu.montant_fcfa)}
+          </p>
+
+          <div className="mt-4">
+            <GrilleInfo
+              champs={[
+                { libelle: 'Nature', valeur: CAT_LIBELLE[apercu.categorie] ?? apercu.categorie },
+                { libelle: 'Date', valeur: dateFr(apercu.date_operation) },
+                { libelle: 'Saisi par', valeur: apercu.saisi_par ?? '—' },
+              ]}
+            />
+          </div>
+
+          <div className="mt-4">
+            <p className="text-xs text-slate-400">Libellé</p>
+            <p className="mt-1 text-sm text-slate-700">{apercu.libelle}</p>
+          </div>
+
+          {apercu.contre_passation_de && (
+            <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              Cette opération contre-passe une écriture antérieure.
+            </p>
+          )}
+        </Panneau>
       )}
     </div>
   );

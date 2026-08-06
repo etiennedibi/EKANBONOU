@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { api, fcfa, nombre, telechargerPdf, ErreurApi } from '@/lib/api';
+import { api, fcfa, nombre, dateFr, telechargerPdf, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
-import { EntetePage, TuileStat, Pastille, IconeUI } from '@/components/ui-kit';
+import { EntetePage, TuileStat, Pastille, Panneau, GrilleInfo, IconeUI } from '@/components/ui-kit';
 
 interface Situation {
   actionnaire_id: string;
@@ -147,6 +147,21 @@ function ChoixMembre({ valeur, onChange }: { valeur: Candidat | null; onChange: 
   );
 }
 
+interface DetailMembre {
+  actionnaire_id: string;
+  matricule: string;
+  nom: string | null;
+  prenoms: string | null;
+  raison_sociale: string | null;
+  categorie: string | null;
+  total_du_fcfa: string;
+  total_paye_fcfa: string;
+  solde_fcfa: string;
+  montant_mensuel_fcfa: string | null;
+  etat: 'a_jour' | 'en_retard' | 'en_avance';
+  paiements: { id: string; numero_recu: string; montant_fcfa: string; date_paiement: string; statut: 'actif' | 'annule' }[];
+}
+
 export default function PageCotisations() {
   const { utilisateur } = useSession();
   const peutEcrire = utilisateur?.role === 'admin_systeme' || utilisateur?.role === 'tresorier';
@@ -176,6 +191,45 @@ export default function PageCotisations() {
   const [applicableDu, setApplicableDu] = useState(() => new Date().toISOString().slice(0, 8) + '01');
 
   const [envoi, setEnvoi] = useState(false);
+
+  // Aperçu latéral d'un membre
+  const [apercu, setApercu] = useState<DetailMembre | null>(null);
+  const [montantRapide, setMontantRapide] = useState('');
+
+  async function ouvrirApercu(actionnaireId: string) {
+    setMontantRapide('');
+    try {
+      const r = await api<{ situation: DetailMembre }>(`/cotisations/membre/${actionnaireId}`);
+      setApercu(r.situation);
+    } catch (err) {
+      setErreur(err instanceof ErreurApi ? err.message : 'Chargement impossible.');
+    }
+  }
+
+  async function encaisserRapide() {
+    if (!apercu || !(Number(montantRapide) > 0)) return;
+    setEnvoi(true);
+    setErreur(null);
+    setSucces(null);
+    try {
+      const r = await api<{ numeroRecu: string }>('/cotisations/paiements', {
+        method: 'POST',
+        body: JSON.stringify({
+          actionnaireId: apercu.actionnaire_id,
+          montantFcfa: Number(montantRapide),
+          datePaiement: new Date().toISOString().slice(0, 10),
+          mode: 'especes',
+        }),
+      });
+      setSucces(`Paiement enregistré. Reçu ${r.numeroRecu}.`);
+      setApercu(null);
+      await Promise.all([chargerEntete(), chargerSituations()]);
+    } catch (err) {
+      setErreur(err instanceof ErreurApi ? err.message : 'Enregistrement impossible.');
+    } finally {
+      setEnvoi(false);
+    }
+  }
 
   const chargerEntete = useCallback(async () => {
     const [b, c] = await Promise.all([
@@ -496,11 +550,13 @@ export default function PageCotisations() {
               {situations.map((s) => {
                 const solde = Number(s.solde_fcfa);
                 return (
-                  <tr key={s.actionnaire_id} className="transition hover:bg-slate-50">
+                  <tr
+                    key={s.actionnaire_id}
+                    onClick={() => void ouvrirApercu(s.actionnaire_id)}
+                    className="cursor-pointer transition hover:bg-slate-50"
+                  >
                     <td className="px-4 py-3">
-                      <Link href={`/cotisations/${s.actionnaire_id}`} className="font-medium text-ekan-700 hover:underline">
-                        {nom(s)}
-                      </Link>
+                      <span className="font-medium text-ekan-700">{nom(s)}</span>
                     </td>
                     <td className="tabulaire px-4 py-3 text-slate-500">{s.matricule}</td>
                     <td className="tabulaire px-4 py-3 text-right text-slate-700">{fcfa(s.total_du_fcfa)}</td>
@@ -521,6 +577,92 @@ export default function PageCotisations() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {apercu && (
+        <Panneau
+          titre={nom(apercu)}
+          sousTitre={apercu.matricule}
+          onClose={() => setApercu(null)}
+          pied={
+            peutEcrire ? (
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  value={montantRapide}
+                  onChange={(e) => setMontantRapide(e.target.value)}
+                  placeholder="Montant reçu (FCFA)"
+                  className="tabulaire min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-ekan-500"
+                />
+                <button
+                  disabled={envoi || !(Number(montantRapide) > 0)}
+                  onClick={() => void encaisserRapide()}
+                  className="shrink-0 rounded-lg bg-ekan-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-ekan-700 disabled:opacity-50"
+                >
+                  Encaisser
+                </button>
+              </div>
+            ) : undefined
+          }
+        >
+          <Pastille ton={ETAT_TON[apercu.etat]}>{ETAT_LIBELLE[apercu.etat]}</Pastille>
+
+          <div className="mt-4">
+            <GrilleInfo
+              champs={[
+                { libelle: 'Dû à ce jour', valeur: fcfa(apercu.total_du_fcfa) },
+                { libelle: 'Payé', valeur: fcfa(apercu.total_paye_fcfa) },
+                {
+                  libelle: Number(apercu.solde_fcfa) < 0 ? 'Arriéré' : Number(apercu.solde_fcfa) > 0 ? 'Avance' : 'Solde',
+                  valeur: (
+                    <span className={Number(apercu.solde_fcfa) < 0 ? 'text-red-600' : Number(apercu.solde_fcfa) > 0 ? 'text-sky-600' : 'text-emerald-600'}>
+                      {fcfa(apercu.solde_fcfa)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </div>
+
+          <div className="mt-5">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-400">Derniers paiements</p>
+            {apercu.paiements.filter((p) => p.statut === 'actif').length === 0 ? (
+              <p className="rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">Aucun paiement enregistré.</p>
+            ) : (
+              <ul className="space-y-1">
+                {apercu.paiements
+                  .filter((p) => p.statut === 'actif')
+                  .slice(0, 6)
+                  .map((p) => (
+                    <li key={p.id} className="flex items-center justify-between gap-2 border-b border-slate-50 py-2 text-sm last:border-0">
+                      <span className="min-w-0 truncate text-slate-500">
+                        {dateFr(p.date_paiement)} · <span className="tabulaire">{p.numero_recu}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-3">
+                        <span className="tabulaire font-medium text-slate-800">{fcfa(p.montant_fcfa)}</span>
+                        <button
+                          onClick={() =>
+                            void telechargerPdf(`/documents/recu/${p.id}`, `recu-${p.numero_recu}.pdf`).catch(() => {})
+                          }
+                          className="text-xs font-medium text-ekan-700 hover:underline"
+                        >
+                          Reçu
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </div>
+
+          <Link
+            href={`/cotisations/${apercu.actionnaire_id}`}
+            className="mt-5 inline-block text-sm font-medium text-ekan-700 hover:underline"
+          >
+            Fiche complète (historique, annulation) →
+          </Link>
+        </Panneau>
       )}
     </div>
   );

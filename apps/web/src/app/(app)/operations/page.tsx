@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fcfa, nombre, dateFr, ErreurApi } from '@/lib/api';
 import { useSession } from '@/lib/session-context';
+import { Pastille, Panneau, GrilleInfo } from '@/components/ui-kit';
 
 interface Operation {
   id: string;
@@ -46,11 +47,11 @@ const TYPES = [
   { valeur: 'annulation', libelle: 'Annulation (réduction de capital)', cedant: false },
 ] as const;
 
-const STYLE_STATUT: Record<string, string> = {
-  soumise: 'bg-amber-50 text-amber-700 ring-amber-200',
-  validee: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  rejetee: 'bg-red-50 text-red-700 ring-red-200',
-  annulee: 'bg-slate-100 text-slate-600 ring-slate-200',
+const STATUT_TON: Record<string, 'amber' | 'emerald' | 'red' | 'slate'> = {
+  soumise: 'amber',
+  validee: 'emerald',
+  rejetee: 'red',
+  annulee: 'slate',
 };
 
 /** Sélecteur d'actionnaire avec recherche différée. */
@@ -172,6 +173,7 @@ export default function PageOperations() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [motifRejet, setMotifRejet] = useState<Record<string, string>>({});
+  const [apercu, setApercu] = useState<Operation | null>(null);
 
   const typeInfo = TYPES.find((t) => t.valeur === type);
   const cedantRequis = typeInfo?.cedant ?? false;
@@ -398,24 +400,19 @@ export default function PageOperations() {
       {chargement && <p className="text-sm text-slate-500">Chargement…</p>}
 
       <ul className="space-y-3">
-        {operations.map((o) => {
-          const decidable = o.statut === 'soumise' && peutDecider;
-          return (
-            <li key={o.id} className="rounded-xl border border-slate-200 bg-white p-4">
+        {operations.map((o) => (
+          <li key={o.id}>
+            <button
+              onClick={() => setApercu(o)}
+              className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-ekan-200 hover:bg-slate-50"
+            >
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ${
-                    STYLE_STATUT[o.statut] ?? STYLE_STATUT.annulee
-                  }`}
-                >
-                  {o.statut}
-                </span>
+                <Pastille ton={STATUT_TON[o.statut] ?? 'slate'}>{o.statut}</Pastille>
                 <span className="text-sm font-medium capitalize text-slate-900">
                   {o.type_operation.replace('_', ' ')}
                 </span>
                 <span className="tabulaire ml-auto text-xs text-slate-400">{o.numero}</span>
               </div>
-
               <p className="mt-2 text-sm text-slate-700">
                 <strong className="tabulaire">{nombre(o.quantite)}</strong> action(s)
                 {o.contrepartie_nom && (
@@ -425,62 +422,87 @@ export default function PageOperations() {
                   </>
                 )}{' '}
                 vers <strong>{o.actionnaire_nom} {o.actionnaire_prenoms}</strong>
-                {o.montant_total_fcfa && Number(o.montant_total_fcfa) > 0 && (
-                  <> — {fcfa(o.montant_total_fcfa)}</>
-                )}
+                {o.montant_total_fcfa && Number(o.montant_total_fcfa) > 0 && <> — {fcfa(o.montant_total_fcfa)}</>}
               </p>
-
               <p className="mt-1 text-xs text-slate-500">
                 Effet au {dateFr(o.date_effet)} · saisie par {o.soumis_par_nom}
-                {o.valide_par_nom && ` · tranchée par ${o.valide_par_nom}`}
-                {o.mouvement_numero && ` · mouvement ${o.mouvement_numero}`}
+                {o.statut === 'soumise' && peutDecider && <span className="ml-1 font-medium text-amber-600">· à trancher</span>}
               </p>
-
-              {o.reference_document && (
-                <p className="mt-1 text-xs text-slate-500">Pièce : {o.reference_document}</p>
-              )}
-
-              {o.motif_rejet && (
-                <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                  Rejetée : {o.motif_rejet}
-                </p>
-              )}
-
-              {decidable && (
-                <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => void decider(o.id, 'valider')}
-                      className="rounded-lg bg-ekan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-ekan-700"
-                    >
-                      Valider et inscrire au registre
-                    </button>
-                    <button
-                      onClick={() => void decider(o.id, 'rejeter')}
-                      disabled={(motifRejet[o.id] ?? '').trim().length < 10}
-                      className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40"
-                    >
-                      Rejeter
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    value={motifRejet[o.id] ?? ''}
-                    onChange={(e) => setMotifRejet((m) => ({ ...m, [o.id]: e.target.value }))}
-                    placeholder="Motif du rejet (10 caractères minimum)…"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-ekan-500"
-                  />
-                </div>
-              )}
-            </li>
-          );
-        })}
+            </button>
+          </li>
+        ))}
       </ul>
 
       {!chargement && operations.length === 0 && (
         <p className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
           Aucune opération enregistrée.
         </p>
+      )}
+
+      {apercu && (
+        <Panneau
+          titre={apercu.type_operation.replace('_', ' ')}
+          sousTitre={apercu.numero}
+          onClose={() => setApercu(null)}
+          pied={
+            apercu.statut === 'soumise' && peutDecider ? (
+              <div className="space-y-2">
+                <button
+                  onClick={() => void decider(apercu.id, 'valider').then(() => setApercu(null))}
+                  className="w-full rounded-lg bg-ekan-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-ekan-700"
+                >
+                  Valider et inscrire au registre
+                </button>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={motifRejet[apercu.id] ?? ''}
+                    onChange={(e) => setMotifRejet((m) => ({ ...m, [apercu.id]: e.target.value }))}
+                    placeholder="Motif du rejet (10 car. min.)…"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-ekan-500"
+                  />
+                  <button
+                    onClick={() => void decider(apercu.id, 'rejeter').then(() => setApercu(null))}
+                    disabled={(motifRejet[apercu.id] ?? '').trim().length < 10}
+                    className="shrink-0 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40"
+                  >
+                    Rejeter
+                  </button>
+                </div>
+              </div>
+            ) : undefined
+          }
+        >
+          <Pastille ton={STATUT_TON[apercu.statut] ?? 'slate'}>{apercu.statut}</Pastille>
+          <p className="mt-3 text-lg font-semibold capitalize text-slate-900">
+            {nombre(apercu.quantite)} action(s) · {apercu.type_operation.replace('_', ' ')}
+          </p>
+
+          <div className="mt-4">
+            <GrilleInfo
+              champs={[
+                { libelle: 'Quantité', valeur: `${nombre(apercu.quantite)} action(s)` },
+                { libelle: 'Montant', valeur: apercu.montant_total_fcfa && Number(apercu.montant_total_fcfa) > 0 ? fcfa(apercu.montant_total_fcfa) : '—' },
+                { libelle: 'Date d’effet', valeur: dateFr(apercu.date_effet) },
+                { libelle: 'Cédant', valeur: apercu.contrepartie_nom ? `${apercu.contrepartie_nom} ${apercu.contrepartie_prenoms ?? ''}`.trim() : '—' },
+                { libelle: 'Bénéficiaire', valeur: `${apercu.actionnaire_nom} ${apercu.actionnaire_prenoms ?? ''}`.trim() },
+                { libelle: 'Saisie par', valeur: apercu.soumis_par_nom },
+                { libelle: 'Tranchée par', valeur: apercu.valide_par_nom ?? '—' },
+                { libelle: 'Mouvement', valeur: apercu.mouvement_numero ?? '—' },
+              ]}
+            />
+          </div>
+
+          {apercu.reference_document && (
+            <div className="mt-4">
+              <p className="text-xs text-slate-400">Pièce justificative</p>
+              <p className="mt-1 text-sm text-slate-700">{apercu.reference_document}</p>
+            </div>
+          )}
+          {apercu.motif_rejet && (
+            <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">Rejetée : {apercu.motif_rejet}</p>
+          )}
+        </Panneau>
       )}
     </div>
   );
