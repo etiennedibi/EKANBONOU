@@ -1,14 +1,12 @@
 name: keep-alive
 
 # Garde les services Render éveillés : le plan gratuit endort un service après
-# 15 min d'inactivité (premier appel suivant ~50 s). Deux modes :
-#   - planifié : un ping toutes les 10 min ;
-#   - manuel   : maintien en éveil pendant N minutes (idéal juste avant une démo).
+# 15 min d'inactivité (premier appel suivant ~50 s).
 #
-# ⚠️ Le plan gratuit Render a un quota d'heures mensuel. Garder les services
-# éveillés 24 h/24 le consomme vite : désactivez ce workflow (onglet Actions →
-# keep-alive → ⋯ → Disable) hors période de présentation, ou fiez-vous au mode
-# manuel uniquement.
+# Déclenchement MANUEL uniquement (pas de planification, pour ne pas consommer
+# le quota d'heures gratuit de Render). Le jour de la présentation :
+#   GitHub → onglet Actions → keep-alive → « Run workflow » → durée en minutes.
+# Le workflow maintient l'API et le front au chaud pendant toute la durée.
 
 on:
   workflow_dispatch:
@@ -16,8 +14,6 @@ on:
       minutes:
         description: "Durée de maintien en éveil (minutes)"
         default: "50"
-  schedule:
-    - cron: "*/10 * * * *"
 
 # Un seul run à la fois ; on n'annule pas le maintien manuel en cours.
 concurrency:
@@ -28,14 +24,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping unique (planifié)
-        if: github.event_name == 'schedule'
-        run: |
-          curl -fsS --max-time 90 https://ekanbonou-api.onrender.com/v1/sante || true
-          curl -fsS --max-time 90 https://ekanbonou-web.onrender.com/connexion || true
-
-      - name: Maintien en éveil (manuel)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Maintien en éveil
         run: |
           fin=$(( $(date +%s) + ${{ github.event.inputs.minutes }} * 60 ))
           while [ "$(date +%s)" -lt "$fin" ]; do
