@@ -1,0 +1,45 @@
+name: keep-alive
+
+# Garde les services Render éveillés : le plan gratuit endort un service après
+# 15 min d'inactivité (premier appel suivant ~50 s). Deux modes :
+#   - planifié : un ping toutes les 10 min ;
+#   - manuel   : maintien en éveil pendant N minutes (idéal juste avant une démo).
+#
+# ⚠️ Le plan gratuit Render a un quota d'heures mensuel. Garder les services
+# éveillés 24 h/24 le consomme vite : désactivez ce workflow (onglet Actions →
+# keep-alive → ⋯ → Disable) hors période de présentation, ou fiez-vous au mode
+# manuel uniquement.
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Durée de maintien en éveil (minutes)"
+        default: "50"
+  schedule:
+    - cron: "*/10 * * * *"
+
+# Un seul run à la fois ; on n'annule pas le maintien manuel en cours.
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping unique (planifié)
+        if: github.event_name == 'schedule'
+        run: |
+          curl -fsS --max-time 90 https://ekanbonou-api.onrender.com/v1/sante || true
+          curl -fsS --max-time 90 https://ekanbonou-web.onrender.com/connexion || true
+
+      - name: Maintien en éveil (manuel)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          fin=$(( $(date +%s) + ${{ github.event.inputs.minutes }} * 60 ))
+          while [ "$(date +%s)" -lt "$fin" ]; do
+            curl -fsS --max-time 90 https://ekanbonou-api.onrender.com/v1/sante || true
+            curl -fsS --max-time 90 https://ekanbonou-web.onrender.com/connexion || true
+            sleep 120
+          done
