@@ -1,0 +1,70 @@
+# =============================================================================
+# Déploiement Render — EKANBONOU SA
+# =============================================================================
+# Deux services web gratuits : l'API NestJS et le front Next.js. La base reste
+# sur Supabase (rien à héberger ici). Le navigateur ne parle qu'au front ; le
+# front relaie vers l'API côté serveur via API_URL.
+#
+# Mise en place : Render → New → Blueprint → connecter le dépôt GitHub.
+# Les variables marquées « sync: false » sont à saisir dans le tableau de bord
+# (secrets) ; ne jamais les committer.
+# =============================================================================
+
+services:
+  # ------------------------------------------------------------------- API
+  - type: web
+    name: ekanbonou-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: .
+    buildCommand: npm ci && npm run api:build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /v1/sante
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Secret de signature des jetons — généré par Render, jamais connu de personne.
+      - key: JWT_SECRET
+        generateValue: true
+      # Base Supabase (à saisir dans le tableau de bord).
+      - key: SUPABASE_PROJECT_REF
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false
+      - key: SUPABASE_REGION
+        value: eu-west-1
+      # Base de l'URL du QR de la carte membre → domaine public du front.
+      - key: CARTE_URL_BASE
+        sync: false
+      # Stockage des pièces (Cloudflare R2) — nécessaire seulement pour l'upload
+      # de documents. Laisser vide si la démo n'en a pas besoin.
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ENCRYPTION_KEY
+        sync: false
+
+  # ------------------------------------------------------------------- Front
+  - type: web
+    name: ekanbonou-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: .
+    buildCommand: npm ci && npm run build --workspace=@ekanbonou/web
+    startCommand: cd apps/web && npx next start -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # URL publique de l'API + /v1 (à coller après le 1er déploiement de l'API).
+      # Ex. : https://ekanbonou-api.onrender.com/v1
+      - key: API_URL
+        sync: false

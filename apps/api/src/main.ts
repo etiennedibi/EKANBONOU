@@ -42,10 +42,11 @@ async function demarrer(): Promise<void> {
   app.useGlobalFilters(new FiltreExceptions());
   app.enableShutdownHooks();
 
-  await app.listen(config.API_PORT);
-  new Logger('Ekanbonou').log(
-    `API démarrée sur http://localhost:${config.API_PORT}/v1 (${config.NODE_ENV})`,
-  );
+  // Les hébergeurs (Render, etc.) imposent le port via PORT ; en local, on
+  // retombe sur API_PORT. Écoute sur 0.0.0.0 pour être joignable en conteneur.
+  const port = process.env.PORT ? Number(process.env.PORT) : config.API_PORT;
+  await app.listen(port, '0.0.0.0');
+  new Logger('Ekanbonou').log(`API démarrée sur le port ${port}/v1 (${config.NODE_ENV})`);
 }
 
 demarrer().catch((e: unknown) => {
