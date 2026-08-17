@@ -32,30 +32,6 @@ const I: Record<string, Icone> = {
       <path d="M16 6.5a3 3 0 0 1 0 5.8M18 20a5 5 0 0 0-3-4.6" />
     </svg>
   ),
-  cotisations: (p) => (
-    <svg {...svg} className={p.className}>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5v9M9.7 10h3a1.6 1.6 0 0 1 0 3.2h-2a1.6 1.6 0 0 0 0 3.2h3" />
-    </svg>
-  ),
-  caisse: (p) => (
-    <svg {...svg} className={p.className}>
-      <rect x="3" y="6" width="18" height="12" rx="2" />
-      <circle cx="12" cy="12" r="2.5" />
-      <path d="M7 6V4h10v2" />
-    </svg>
-  ),
-  prets: (p) => (
-    <svg {...svg} className={p.className}>
-      <path d="M4 7h16v10H4z" />
-      <path d="M4 10h16M8 14h4" />
-    </svg>
-  ),
-  solidarite: (p) => (
-    <svg {...svg} className={p.className}>
-      <path d="M12 20s-7-4.3-9-8.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 4.8C19 15.7 12 20 12 20Z" />
-    </svg>
-  ),
   mouvements: (p) => (
     <svg {...svg} className={p.className}>
       <path d="M4 8h13l-3-3M20 16H7l3 3" />
@@ -89,12 +65,8 @@ const svg = {
 };
 
 const NAV: { href: string; libelle: string; icone: Icone; roles: Role[] }[] = [
-  { href: '/tableau-bord', libelle: 'Tableau de bord', icone: I.synthese!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
-  { href: '/actionnaires', libelle: 'Actionnaires', icone: I.membres!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes', 'tresorier'] },
-  { href: '/cotisations', libelle: 'Cotisations', icone: I.cotisations!, roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
-  { href: '/caisse', libelle: 'Caisse', icone: I.caisse!, roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
-  { href: '/prets', libelle: 'Prêts', icone: I.prets!, roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
-  { href: '/solidarite', libelle: 'Solidarité', icone: I.solidarite!, roles: ['admin_systeme', 'pdg', 'tresorier', 'secretariat_general', 'commissaire_aux_comptes'] },
+  { href: '/tableau-bord', libelle: 'Tableau de bord', icone: I.synthese!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'] },
+  { href: '/actionnaires', libelle: 'Actionnaires', icone: I.membres!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'] },
   { href: '/operations', libelle: 'Mouvements', icone: I.mouvements!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'] },
   { href: '/assemblees', libelle: 'Assemblées', icone: I.assemblees!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'secretariat_general', 'commissaire_aux_comptes'] },
   { href: '/dividendes', libelle: 'Dividendes', icone: I.dividendes!, roles: ['admin_systeme', 'pdg', 'direction_financiere', 'commissaire_aux_comptes'] },

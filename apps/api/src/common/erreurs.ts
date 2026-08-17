@@ -30,28 +30,7 @@ export const CODES_ERREUR = {
   ACTIONNAIRE_DETIENT_ENCORE:
     'Cet actionnaire détient encore des actions : ses titres doivent d’abord être cédés.',
 
-  // Cotisations
-  MONTANT_INVALIDE: 'Le montant doit être un entier positif en FCFA.',
-  PAIEMENT_INTROUVABLE: 'Paiement introuvable.',
-  PAIEMENT_DEJA_ANNULE: 'Ce paiement a déjà été annulé.',
-  CATEGORIE_RESERVEE:
-    'La catégorie « cotisation » est réservée aux paiements de membres, saisis via un reçu.',
-
-  // Prêts
-  PRET_INTROUVABLE: 'Prêt introuvable.',
-  PRET_ETAT_INVALIDE: 'Cette action n’est pas possible dans l’état actuel du prêt.',
-  PLAFOND_DEPASSE: 'Le montant accordé dépasse le plafond de prêt autorisé.',
-  DUREE_INVALIDE: 'La durée de remboursement dépasse la durée maximale autorisée.',
-  REMBOURSEMENT_INTROUVABLE: 'Remboursement introuvable.',
-  REMBOURSEMENT_DEJA_ANNULE: 'Ce remboursement a déjà été annulé.',
-  REMBOURSEMENT_EXCESSIF: 'Le remboursement dépasse le solde restant dû du prêt.',
-
-  // Fonds de solidarité
-  CONTRIBUTION_INTROUVABLE: 'Contribution introuvable.',
-  CONTRIBUTION_DEJA_ANNULEE: 'Cette contribution a déjà été annulée.',
-  AIDE_INTROUVABLE: 'Demande d’aide introuvable.',
-  AIDE_ETAT_INVALIDE: 'Cette action n’est pas possible dans l’état actuel de la demande d’aide.',
-  FONDS_INSUFFISANT: 'Le solde du fonds de solidarité est insuffisant pour verser cette aide.',
+  // Anomalies
   ANOMALIE_INTROUVABLE: 'Anomalie introuvable.',
   ANOMALIE_DEJA_RESOLUE: 'Cette anomalie a déjà été résolue.',
   SOLDE_INSUFFISANT: 'L’actionnaire ne détient pas assez d’actions pour cette opération.',

@@ -16,20 +16,20 @@ const PILIERS = [
     ),
   },
   {
-    titre: 'Cotisations & caisse',
-    detail: 'Paiements, reçus et trésorerie de l’association',
+    titre: 'Assemblées & dividendes',
+    detail: 'Convocations, votes, procès-verbaux et distributions',
     icone: (
       <>
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 8v8M9.5 10.5h3a1.5 1.5 0 0 1 0 3h-2a1.5 1.5 0 0 0 0 3h3" />
+        <path d="M3 21h18M5 21V9l7-5 7 5v12" />
+        <path d="M9 21v-6h6v6" />
       </>
     ),
   },
   {
-    titre: 'Prêts & solidarité',
-    detail: 'Échéanciers, remboursements et fonds d’entraide',
+    titre: 'Documents & conformité',
+    detail: 'Attestations, certificats et registre légal',
     icone: (
-      <path d="M12 21s-7-4.5-9.5-9A5 5 0 0 1 12 7a5 5 0 0 1 9.5 5c-2.5 4.5-9.5 9-9.5 9Z" />
+      <path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm10 1v5h5" />
     ),
   },
 ];
@@ -78,11 +78,11 @@ export default function PageConnexion() {
 
         <div className="relative max-w-md">
           <h2 className="text-3xl font-bold leading-tight text-white xl:text-4xl">
-            Votre société et votre association, gérées en un seul endroit.
+            Le registre de vos actionnaires, géré en un seul endroit.
           </h2>
           <p className="mt-4 text-ekan-100">
-            Un espace unique et sécurisé pour le registre des actionnaires, les cotisations, les
-            prêts et le fonds de solidarité.
+            Un espace unique et sécurisé pour les titres nominatifs, les assemblées générales, les
+            dividendes et les documents légaux.
           </p>
 
           <ul className="mt-8 space-y-3">

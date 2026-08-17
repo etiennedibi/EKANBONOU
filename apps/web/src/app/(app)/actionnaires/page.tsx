@@ -187,10 +187,7 @@ export default function PageActionnaires() {
                     </td>
                     <td className="px-2 py-2.5 text-right">
                       <MenuActions
-                        items={[
-                          { label: 'Ouvrir la fiche', href: `/actionnaires/${a.id}` },
-                          { label: 'Cotisation', href: `/cotisations/${a.id}` },
-                        ]}
+                        items={[{ label: 'Ouvrir la fiche', href: `/actionnaires/${a.id}` }]}
                       />
                     </td>
                   </tr>

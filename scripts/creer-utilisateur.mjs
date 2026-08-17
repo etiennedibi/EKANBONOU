@@ -18,7 +18,6 @@ const ROLES = [
   'direction_financiere',
   'secretariat_general',
   'commissaire_aux_comptes',
-  'tresorier',
   'actionnaire',
 ];
 

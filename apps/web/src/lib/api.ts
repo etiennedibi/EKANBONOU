@@ -15,7 +15,6 @@ export type Role =
   | 'direction_financiere'
   | 'secretariat_general'
   | 'commissaire_aux_comptes'
-  | 'tresorier'
   | 'actionnaire';
 
 export interface Utilisateur {
@@ -150,7 +149,6 @@ export const LIBELLE_ROLE: Record<Role, string> = {
   direction_financiere: 'Direction Financière',
   secretariat_general: 'Secrétariat Général',
   commissaire_aux_comptes: 'Commissaire aux comptes',
-  tresorier: 'Trésorier',
   actionnaire: 'Actionnaire',
 };
 
@@ -169,6 +167,6 @@ export function accueilSelonRole(u: Utilisateur): string {
   if (u.role === 'actionnaire' && u.actionnaireId) {
     return `/actionnaires/${u.actionnaireId}`;
   }
-  // Tableau de bord unifié (société + association) pour tous les profils internes.
+  // Tableau de bord de la société pour tous les profils internes.
   return '/tableau-bord';
 }

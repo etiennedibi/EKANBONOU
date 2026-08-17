@@ -16,8 +16,6 @@ import { PiecesService } from './modules/documents/pieces.service';
 import { StockageService } from './modules/documents/stockage.service';
 import { AssembleePdfService } from './modules/documents/assemblee-pdf.service';
 import { CarteService } from './modules/documents/carte.service';
-import { RecuService } from './modules/documents/recu.service';
-import { PretsPdfService } from './modules/documents/prets-pdf.service';
 import {
   AssembleesController,
   ResolutionsController,
@@ -27,13 +25,6 @@ import { DividendesController } from './modules/dividendes/dividendes.controller
 import { DividendesService } from './modules/dividendes/dividendes.service';
 import { SanteController } from './modules/sante/sante.controller';
 import { PublicController } from './modules/public/public.controller';
-import { CotisationsController } from './modules/cotisations/cotisations.controller';
-import { CotisationsService } from './modules/cotisations/cotisations.service';
-import { PretsController } from './modules/prets/prets.controller';
-import { PretsService } from './modules/prets/prets.service';
-import { SolidariteController } from './modules/solidarite/solidarite.controller';
-import { SolidariteService } from './modules/solidarite/solidarite.service';
-import { AssociationController } from './modules/association/association.controller';
 import { JwtGuard, RolesGuard } from './common/auth';
 
 @Module({
@@ -41,10 +32,6 @@ import { JwtGuard, RolesGuard } from './common/auth';
   controllers: [
     SanteController,
     PublicController,
-    CotisationsController,
-    PretsController,
-    SolidariteController,
-    AssociationController,
     ActionnairesController,
     AnomaliesController,
     TableauBordController,
@@ -65,12 +52,7 @@ import { JwtGuard, RolesGuard } from './common/auth';
     AssembleesService,
     AssembleePdfService,
     CarteService,
-    RecuService,
-    PretsPdfService,
     DividendesService,
-    CotisationsService,
-    PretsService,
-    SolidariteService,
     // Authentification puis autorisation : appliquées à TOUTES les routes.
     // Une route s'ouvre explicitement avec @Public(), jamais par omission.
     { provide: APP_GUARD, useClass: JwtGuard },
