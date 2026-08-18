@@ -42,10 +42,23 @@ export default function PageConnexion() {
   const [motDePasse, setMotDePasse] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const [profil, setProfil] = useState<string | null>(null);
 
   useEffect(() => {
     if (!chargement && utilisateur) router.replace(accueilSelonRole(utilisateur));
   }, [chargement, utilisateur, router]);
+
+  // Profil choisi sur la page d'accueil (actionnaire / comex) : oriente le titre.
+  useEffect(() => {
+    setProfil(new URLSearchParams(window.location.search).get('profil'));
+  }, []);
+
+  const contexte =
+    profil === 'comex'
+      ? { titre: 'Espace COMEX', sous: 'Administration, gouvernance et back-office.' }
+      : profil === 'actionnaire'
+        ? { titre: 'Espace actionnaire', sous: 'Consultez votre fiche, vos titres et vos documents.' }
+        : { titre: 'Connexion', sous: 'Identifiez-vous avec votre numéro de téléphone pour accéder à votre espace.' };
 
   async function soumettre(e: React.FormEvent) {
     e.preventDefault();
@@ -127,10 +140,14 @@ export default function PageConnexion() {
             <span className="text-base font-semibold text-slate-900">EKANBONOU&nbsp;SA</span>
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Connexion</h1>
-          <p className="mt-2 text-slate-500">
-            Identifiez-vous avec votre numéro de téléphone pour accéder à votre espace.
-          </p>
+          <a href="/" className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 transition hover:text-slate-800">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+            Accueil
+          </a>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">{contexte.titre}</h1>
+          <p className="mt-2 text-slate-500">{contexte.sous}</p>
 
           <form onSubmit={soumettre} className="mt-8 space-y-5" noValidate>
             <label className="block">
